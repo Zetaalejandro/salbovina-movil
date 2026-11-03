@@ -11,3 +11,10 @@ dist
 .env
 .env.*
 !.env.example
+
+*.tsbuildinfo
+playwright-report/
+test-results/
+coverage/
+android/.gradle/
+android/local.properties

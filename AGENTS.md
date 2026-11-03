@@ -1,0 +1,20 @@
+# SALBOVINA Móvil
+- Leer este archivo primero; consultar PROGRESS.md para continuar.
+- Trabajar sobre este repositorio; conservar módulos y datos existentes.
+- Domain no importa React ni infraestructura. Application depende de contratos.
+- Infrastructure implementa persistencia IndexedDB, Auth y Supabase.
+- Presentation contiene componentes, estilos y composición de dependencias.
+- Tipado estricto. Validar en casos de uso y de nuevo en PostgreSQL.
+- Autorización en servidor, mínimo privilegio, MFA administrativo.
+- Demo aislada: solo datos ficticios. Nunca credenciales reales en código.
+- No GPS, vigilancia continua, service_role en navegador ni registro público.
+- Guardar registro y operación pendiente en una sola transacción IndexedDB.
+- No sobrescribir conflictos; conservar versión local y remota.
+- No afirmar sincronización hasta confirmación del servidor.
+- No borrar datos pendientes al cerrar sesión ni durante actualizaciones PWA.
+- Dispositivos personales: minimizar datos; navegador no garantiza confidencialidad.
+- Antes de producción validar RLS con dos usuarios y roles distintos.
+- Comandos: npm run dev; npm run build; npm test; npm run test:e2e.
+- No declarar comprobado un servicio externo sin ejecutarlo.
+- Documentar límites normativos en SECURITY_LEGAL.md; no certificar cumplimiento.
+- No modificar archivos ajenos al proyecto. No operaciones destructivas sin permiso.

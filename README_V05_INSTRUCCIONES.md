@@ -1,3 +1,5 @@
+> Documento histórico V0.5. Para esta versión seguir README.md y PROGRESS.md.
+
 # SALBOVINA Móvil V0.5 — Instalación guiada
 
 La V0.5 conserva **V0.4** y cambia el login móvil. Ofrece dos modos distintos:

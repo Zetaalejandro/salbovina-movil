@@ -1,29 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import type { CloudProfile } from './cloud'
+import type { CloudProfile } from '../infrastructure/supabase-auth'
 import { AlertCircle, Plus, Save, Truck, UserRound, Users, X } from 'lucide-react'
 
 // Los datos de esta demostración permanecen únicamente en el navegador.
 // No usar aún como registro oficial de PESV o como base de datos corporativa.
-export type Vehicle = {
-  id: string
-  plate: string
-  brand: string
-  model: string
-  year: number
-  category: string
-  km: number
-  soatUntil: string
-  tecnicUntil: string
-  notes: string
-}
-export type Driver = {
-  id: string
-  name: string
-  document: string
-  phone: string
-  vehicleId: string
-  userId?: string
-}
+import type { Vehicle, Driver } from '../domain/entities'
+export type { Vehicle, Driver } from '../domain/entities'
 
 type VehicleFields = Omit<Vehicle, 'id'>
 type DriverFields = Omit<Driver, 'id'>
@@ -33,7 +15,7 @@ const emptyVehicle: VehicleFields = {
   category: 'Camión', km: 0, soatUntil: '', tecnicUntil: '', notes: ''
 }
 const emptyDriver: DriverFields = { name: '', document: '', phone: '', vehicleId: '', userId: '' }
-const newId = () => `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+const newId = () => crypto.randomUUID()
 
 function formatDate(date: string) {
   if (!date) return 'Sin registrar'
@@ -51,7 +33,7 @@ function Validity({ title, value }: { title: string, value: string }) {
 
 export function FleetVehicles({
   vehicles, drivers, onUpsert, cloudMode=false
-}: { vehicles: Vehicle[], drivers: Driver[], onUpsert: (vehicle: Vehicle) => void, cloudMode?:boolean }) {
+}: { vehicles: Vehicle[], drivers: Driver[], onUpsert: (vehicle: Vehicle) => Promise<void>, cloudMode?:boolean }) {
   const [form, setForm] = useState<VehicleFields>(emptyVehicle)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isFormOpen, setFormOpen] = useState(false)
@@ -59,10 +41,10 @@ export function FleetVehicles({
   const field = <K extends keyof VehicleFields>(key: K, value: VehicleFields[K]) => setForm(p => ({...p, [key]: value}))
   function startEdit(vehicle?: Vehicle) {
     setEditingId(vehicle?.id ?? null)
-    setForm(vehicle ? {plate:vehicle.plate, brand:vehicle.brand, model:vehicle.model, year:vehicle.year, category:vehicle.category, km:vehicle.km, soatUntil:vehicle.soatUntil, tecnicUntil:vehicle.tecnicUntil, notes:vehicle.notes} : {...emptyVehicle})
+    setForm(vehicle ? {revision:vehicle.revision,plate:vehicle.plate, brand:vehicle.brand, model:vehicle.model, year:vehicle.year, category:vehicle.category, km:vehicle.km, soatUntil:vehicle.soatUntil, tecnicUntil:vehicle.tecnicUntil, notes:vehicle.notes} : {...emptyVehicle})
     setError(''); setFormOpen(true)
   }
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     const plate = form.plate.trim().toUpperCase().replace(/\s+/g, '')
     if (!/^[A-Z0-9-]{4,10}$/.test(plate)) {setError('Escribe una placa válida de 4 a 10 caracteres.');return}
@@ -70,7 +52,8 @@ export function FleetVehicles({
     if (!form.brand.trim() || !form.model.trim()) {setError('La marca y el modelo son obligatorios.');return}
     if (form.year < 1950 || form.year > new Date().getFullYear()+1) {setError('Revisa el año del vehículo.');return}
     if (!Number.isFinite(form.km) || form.km < 0) {setError('Revisa el kilometraje.');return}
-    onUpsert({...form, plate, brand:form.brand.trim(), model:form.model.trim(), id:editingId ?? newId()})
+    try{await onUpsert({...form, plate, brand:form.brand.trim(), model:form.model.trim(), id:editingId ?? newId()})
+    }catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.');return}
     setFormOpen(false); setEditingId(null); setForm(emptyVehicle)
   }
   return <>
@@ -119,7 +102,7 @@ export function FleetDrivers({
   const [editingId,setEditingId]=useState<string|null>(null)
   const [isFormOpen,setFormOpen]=useState(false)
   const [error,setError]=useState('')
-  function startEdit(driver?:Driver){setEditingId(driver?.id??null);setForm(driver?{name:driver.name,document:driver.document,phone:driver.phone,vehicleId:driver.vehicleId,userId:driver.userId??''}:{...emptyDriver});setError('');setFormOpen(true)}
+  function startEdit(driver?:Driver){setEditingId(driver?.id??null);setForm(driver?{revision:driver.revision,name:driver.name,document:driver.document,phone:driver.phone,vehicleId:driver.vehicleId,userId:driver.userId??''}:{...emptyDriver});setError('');setFormOpen(true)}
   function submit(event:FormEvent){event.preventDefault();if(form.name.trim().length<3){setError('Escribe el nombre completo.');return}if(form.vehicleId&&!vehicles.some(v=>v.id===form.vehicleId)){setError('Selecciona un vehículo existente.');return}onUpsert({...form,name:form.name.trim(),document:form.document.trim(),phone:form.phone.trim(),id:editingId??newId()});setFormOpen(false);setForm(emptyDriver);setEditingId(null)}
   return <>
     <div className="page-heading"><div><span className="eyebrow">PERSONAL / ADMINISTRACIÓN</span><h1>Conductores</h1><p>Registra los perfiles y asigna un vehículo a cada conductor.</p></div><button className="primary-button" onClick={()=>startEdit()}><Plus size={17}/> Nuevo conductor</button></div>

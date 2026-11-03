@@ -1,3 +1,4 @@
+-- LEGADO V0.5: NO usar con la aplicación V0.6. Ver supabase/migrations/202611030001_fleet.sql
 -- SALBOVINA Móvil 0.5 - Ejecútalo UNA sola vez en un proyecto NUEVO de Supabase.
 -- NO ejecutes este script en una base que ya contenga tablas con estos nombres.
 -- Este script no crea usuarios ni asigna privilegios administrativos a nadie.

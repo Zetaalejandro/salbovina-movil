@@ -1,60 +1,32 @@
+import { UpdateNotice } from './UpdateNotice'
+import { IncidentForm } from './IncidentForm'
+import { EvidenceInput } from './EvidenceInput'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Activity, ArrowLeft, ArrowRight, CalendarDays, Camera, CarFront,
+  ArrowLeft, ArrowRight, CalendarDays, CarFront,
   Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, CloudOff,
   FileClock, FileText, Gauge, LayoutDashboard, LockKeyhole, LogOut, Menu,
   Plus, Save, ShieldCheck, Sparkles, TriangleAlert, Truck, UserRound, Users,
-  Wrench, X, Eye, EyeOff, MapPin
+  Wrench, X, Eye, EyeOff
 } from 'lucide-react'
 import { type Vehicle, type Driver, FleetVehicles, FleetDrivers, DemoDriverPicker, MissingAssignment } from './FleetManager'
 import { FaultManager, type FaultReview } from './FaultManager'
-import {loadCloud,insertInspection,insertMaintenance,upsertVehicle,upsertDriver,upsertFaultReview,type CloudIdentity,type CloudProfile} from './cloud'
+import { type CloudIdentity, type CloudProfile, supabase } from '../infrastructure/supabase-auth'
 
-type Role = 'conductor' | 'administracion'
+import type { Incident, Operation, Collections, Kind, Role, Inspection, Maintenance } from '../domain/entities'
 type CheckValue = 'bien' | 'falla' | 'na'
-type Inspection = {
-  id: string
-  date: string
-  km: number
-  results: Record<string, CheckValue>
-  notes: string
-  hasFault: boolean
-  vehicleId?: string
-  driverId?: string
-}
-type Maintenance = {
-  id: string
-  date: string
-  kind: string
-  km: number
-  cost: number
-  description: string
-  vehicleId?: string
-  driverId?: string
-}
 
 function makeUuid():string {return crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> Number(c)/4).toString(16))}
 
-const INSPECTION_ITEMS = [
-  { section: 'Seguridad mecánica', items: ['Frenos', 'Dirección', 'Llantas', 'Nivel de fluidos'] },
-  { section: 'Luces y visibilidad', items: ['Luces', 'Direccionales', 'Espejos', 'Limpiaparabrisas'] },
-  { section: 'Seguridad y documentos', items: ['Cinturones', 'Equipo de carretera', 'Extintor', 'Documentos del vehículo'] },
-]
-const STORAGE_INSPECTIONS = 'salbovina-demo-inspecciones-v1'
-const STORAGE_MAINTENANCE = 'salbovina-demo-mantenimientos-v1'
-const STORAGE_VEHICLES = 'salbovina-demo-vehiculos-v03'
-const STORAGE_DRIVERS = 'salbovina-demo-conductores-v03'
-const STORAGE_ACTIVE_DRIVER = 'salbovina-demo-conductor-activo-v03'
-const STORAGE_FAULT_REVIEWS = 'salbovina-demo-seguimiento-novedades-v04'
-
-function readLocal<T>(key: string): T[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(data) ? data as T[] : []
-  } catch {
-    return []
-  }
-}
+const INSPECTION_ITEMS = inspectionSections
+import { inspectionSections, mayWrite, blockedVehicle } from '../domain/rules'
+import { IndexedRepository } from '../infrastructure/local-repository'
+import { SupabaseRepository } from '../infrastructure/remote-repository'
+import { FleetService } from '../application/fleet-service'
+import { SyncService } from '../application/sync'
+import { SyncPanel } from './SyncPanel'
+import { download } from '../infrastructure/download'
+import { WorkspaceModules } from './WorkspaceModules'
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return <div className="brand">
@@ -83,8 +55,8 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     const user = username.trim().toLowerCase()
-    if ((user === 'conductor' || user === 'admin') && password === '123456') {
-      onLogin(user === 'conductor' ? 'conductor' : 'administracion')
+    if ((['conductor','admin','sst','gerencia'].includes(user)) && password === '123456') {
+      onLogin(user === 'admin' ? 'administracion' : user as Role)
       return
     }
     setError('Usuario o contraseña incorrectos. Utiliza los accesos de prueba.')
@@ -100,7 +72,7 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
         <p>Inspecciones, mantenimientos y control de flota en un mismo lugar. Una experiencia diseñada para conductores y administración.</p>
         <div className="login-pill-group"><span><CheckCircle2 size={16}/> Más organización</span><span><ShieldCheck size={16}/> Mejor seguimiento</span></div>
       </div>
-      <div className="login-art-bottom"><span>PROTOTIPO 0.4 · DEMOSTRACIÓN</span><span>Seguridad vial y gestión de flota</span></div>
+      <div className="login-art-bottom"><span>PROTOTIPO 0.6 · DEMOSTRACIÓN</span><span>Seguridad vial y gestión de flota</span></div>
     </div>
     <main className="login-form-area">
       <div className="mobile-only-login-brand"><Brand compact/></div>
@@ -117,7 +89,7 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
           {error && <p className="form-error"><TriangleAlert size={16}/>{error}</p>}
           <button className="primary-button login-submit" type="submit">Ingresar a SALBOVINA <ArrowRight size={18}/></button>
         </form>
-        <div className="demo-box"><div className="demo-box-header"><Sparkles size={16}/> <strong>Accesos de demostración</strong></div><p>Prueba los dos entornos. Contraseña de ambos: <b>123456</b></p><div className="demo-buttons"><button type="button" onClick={()=>{setUsername('conductor');setPassword('123456');setError('')}}><Truck size={16}/> Conductor</button><button type="button" onClick={()=>{setUsername('admin');setPassword('123456');setError('')}}><LayoutDashboard size={16}/> Administración</button></div></div>
+        <div className="demo-box"><div className="demo-box-header"><Sparkles size={16}/> <strong>Accesos de demostración</strong></div><p>Usuarios: conductor, admin, sst y gerencia. Contraseña demo: <b>123456</b></p><div className="demo-buttons"><button type="button" onClick={()=>{setUsername('conductor');setPassword('123456');setError('')}}><Truck size={16}/> Conductor</button><button type="button" onClick={()=>{setUsername('admin');setPassword('123456');setError('')}}><LayoutDashboard size={16}/> Administración</button></div></div>
         <div className="company-attribution"><span>UNA HERRAMIENTA PARA</span><img src="/logos/la-especial-logo.png" alt="Sales Mineralizadas La Especial S.A.S." /></div>
         <p className="privacy-note">Esta versión es un prototipo local. No ingreses datos empresariales reales ni contraseñas personales.</p>
       </div>
@@ -130,6 +102,7 @@ const driverNav: NavItem[] = [
   { key: 'inicio', label: 'Inicio', icon: LayoutDashboard },
   { key: 'inspeccion', label: 'Inspección diaria', icon: ClipboardCheck },
   { key: 'mantenimientos', label: 'Mantenimientos', icon: Wrench },
+  { key: 'novedad', label: 'Novedad', icon: TriangleAlert },
   { key: 'vehiculo', label: 'Mi vehículo', icon: Truck },
 ]
 const adminNav: NavItem[] = [
@@ -146,15 +119,16 @@ export default function App({cloud,onCloudLogout}: {cloud?:CloudIdentity,onCloud
   const [role, setRole] = useState<Role | null>(cloud?.role??null)
   const [page, setPage] = useState('inicio')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [inspections, setInspections] = useState<Inspection[]>(() => cloud?[]:readLocal<Inspection>(STORAGE_INSPECTIONS))
-  const [maintenances, setMaintenances] = useState<Maintenance[]>(() => cloud?[]:readLocal<Maintenance>(STORAGE_MAINTENANCE))
-  const [faultReviews, setFaultReviews] = useState<FaultReview[]>(() => cloud?[]:readLocal<FaultReview>(STORAGE_FAULT_REVIEWS))
-  const [vehicles, setVehicles] = useState<Vehicle[]>(() => cloud?[]:readLocal<Vehicle>(STORAGE_VEHICLES))
-  const [drivers, setDrivers] = useState<Driver[]>(() => cloud?[]:readLocal<Driver>(STORAGE_DRIVERS))
-  const [selectedDriverId, setSelectedDriverId] = useState(() => localStorage.getItem(STORAGE_ACTIVE_DRIVER) ?? '')
+  const [incidents,setIncidents]=useState<Incident[]>([])
+  const [inspections, setInspections] = useState<Inspection[]>([])
+  const [maintenances, setMaintenances] = useState<Maintenance[]>([])
+  const [faultReviews, setFaultReviews] = useState<FaultReview[]>([])
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [drivers, setDrivers] = useState<Driver[]>([])
+  const [selectedDriverId, setSelectedDriverId] = useState('')
   const [notice, setNotice] = useState('')
   const [cloudProfiles,setCloudProfiles]=useState<CloudProfile[]>([])
-  const [cloudLoading,setCloudLoading]=useState(Boolean(cloud))
+  const [cloudLoading,setCloudLoading]=useState(true)
   const [cloudError,setCloudError]=useState('')
   const [saving,setSaving]=useState(false)
   const activeDriver = cloud ? drivers.find(d => d.userId === cloud.userId) : (drivers.find(d => d.id === selectedDriverId) ?? drivers[0])
@@ -162,79 +136,66 @@ export default function App({cloud,onCloudLogout}: {cloud?:CloudIdentity,onCloud
   const ownInspections = inspections.filter(r => r.driverId === activeDriver?.id && r.vehicleId === activeVehicle?.id)
   const ownMaintenances = maintenances.filter(r => r.driverId === activeDriver?.id && r.vehicleId === activeVehicle?.id)
 
-  useEffect(() => { if(!cloud) localStorage.setItem(STORAGE_INSPECTIONS, JSON.stringify(inspections)) }, [inspections])
-  useEffect(() => { if(!cloud) localStorage.setItem(STORAGE_MAINTENANCE, JSON.stringify(maintenances)) }, [maintenances])
-  useEffect(() => { if(!cloud) localStorage.setItem(STORAGE_FAULT_REVIEWS, JSON.stringify(faultReviews)) }, [faultReviews])
-  useEffect(() => { if(!cloud) localStorage.setItem(STORAGE_VEHICLES, JSON.stringify(vehicles)) }, [vehicles])
-  useEffect(() => { if(!cloud) localStorage.setItem(STORAGE_DRIVERS, JSON.stringify(drivers)) }, [drivers])
-  useEffect(() => { if(!cloud && activeDriver?.id) localStorage.setItem(STORAGE_ACTIVE_DRIVER, activeDriver.id) }, [activeDriver?.id])
-  useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(''), 4800); return () => clearTimeout(timer) }, [notice])
-
+  const repository=useMemo(()=>new IndexedRepository(cloud?cloud.userId:'demo'),[cloud?.userId])
+  const sync=useMemo(()=>new SyncService(repository,new SupabaseRepository()),[repository])
+  const [online,setOnline]=useState(navigator.onLine)
+  const [operations,setOperations]=useState<Operation[]>([])
+  const [moduleVersion,setModuleVersion]=useState(0)
   async function refreshCloud(){
-    if(!cloud)return
-    const data=await loadCloud(cloud.role)
-    setVehicles(data.vehicles);setDrivers(data.drivers);setInspections(data.inspections)
-    setMaintenances(data.maintenances);setFaultReviews(data.faultReviews);setCloudProfiles(data.profiles)
+    const data=await repository.snapshot()
+    setIncidents(data.incidents);setVehicles(data.vehicles);setDrivers(data.drivers);setInspections(data.inspections)
+    setMaintenances(data.maintenances);setFaultReviews(data.faultReviews)
+    setOperations(await repository.operations());setModuleVersion(v=>v+1)
+  }
+  async function synchronize(){
+    if(!cloud||!navigator.onLine)return
+    try{await sync.run();setCloudError('')}catch{setCloudError('No se pudo consultar el servidor. Los datos locales se conservan.')}
+    await refreshCloud()
   }
   useEffect(()=>{
-    if(!cloud)return
     let live=true
-    setCloudLoading(true)
-    loadCloud(cloud.role).then(data=>{if(!live)return;setVehicles(data.vehicles);setDrivers(data.drivers);setInspections(data.inspections);setMaintenances(data.maintenances);setFaultReviews(data.faultReviews);setCloudProfiles(data.profiles);setCloudError('')})
-      .catch(e=>{if(live)setCloudError('Error al cargar la información: '+String(e instanceof Error?e.message:e))})
-      .finally(()=>{if(live)setCloudLoading(false)})
-    return()=>{live=false}
-  },[cloud?.userId,cloud?.role])
-  async function persist<T>(task:()=>Promise<T>,success:string,goHome=false){
+    void (async()=>{try{if(!cloud)await repository.migrateDemo();await refreshCloud();if(cloud&&navigator.onLine)await synchronize()}catch{setCloudError('No se pudo abrir el almacenamiento. No borres los datos del navegador.')}finally{if(live)setCloudLoading(false)}})()
+    const connected=()=>{setOnline(true);void synchronize()};const disconnected=()=>setOnline(false)
+    window.addEventListener('online',connected);window.addEventListener('offline',disconnected)
+    const timer=window.setInterval(()=>{if(cloud&&navigator.onLine)void synchronize()},30000)
+    if(cloud?.role==='administracion'&&supabase)void supabase.from('profiles').select('user_id,email,display_name,role').then(({data})=>{if(live)setCloudProfiles(data??[])})
+    return()=>{live=false;clearInterval(timer);window.removeEventListener('online',connected);window.removeEventListener('offline',disconnected)}
+  },[repository])
+  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),6000);return()=>clearTimeout(timer)},[notice])
+  function navigate(next:string){setPage(next);setMenuOpen(false);window.scrollTo({top:0,behavior:'auto'})}
+  async function save<K extends Kind>(kind:K,payload:Collections[K],goHome=false){
+    if(!role)return
     setSaving(true);setCloudError('')
-    try{await task();await refreshCloud();setNotice(success);if(goHome)navigate('inicio')}
-    catch(e){setCloudError('No fue posible guardar en la nube: '+(e instanceof Error?e.message:String(e)))}
+    try{await new FleetService(repository,role,Boolean(cloud),cloud?.userId).save(kind,payload);await refreshCloud();setNotice(cloud?'Guardado en el dispositivo. Pendiente de confirmar sincronización.':'Guardado en el dispositivo · demostración.');if(goHome)navigate('inicio');void synchronize()}
+    catch(e){setCloudError(e instanceof Error?e.message:'No se pudo guardar. Conserva el formulario e inténtalo otra vez.');throw e}
     finally{setSaving(false)}
   }
-  function navigate(next: string) { setPage(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  function saveInspection(entry: Inspection){
-    if(!activeDriver||!activeVehicle)return
-    const record={...entry,id:cloud?makeUuid():entry.id,vehicleId:activeVehicle.id,driverId:activeDriver.id}
-    if(cloud){void persist(()=>insertInspection(record),'Inspección guardada en Supabase.',true);return}
-    setInspections(p=>[record,...p]);setNotice('Inspección guardada localmente.');navigate('inicio')
-  }
-  function saveMaintenance(entry: Maintenance){
-    if(!activeDriver||!activeVehicle)return
-    const record={...entry,id:cloud?makeUuid():entry.id,vehicleId:activeVehicle.id,driverId:activeDriver.id}
-    if(cloud){void persist(()=>insertMaintenance(record),'Mantenimiento guardado en Supabase.',true);return}
-    setMaintenances(p=>[record,...p]);setNotice('Mantenimiento guardado localmente.');navigate('inicio')
-  }
-  function saveVehicle(v:Vehicle){
-    if(cloud){void persist(()=>upsertVehicle({...v,id:v.id.startsWith('demo-')?makeUuid():v.id}),'Vehículo guardado en Supabase.');return}
-    setVehicles(p=>p.some(x=>x.id===v.id)?p.map(x=>x.id===v.id?v:x):[...p,v]);setNotice('Vehículo guardado localmente.')
-  }
-  function saveDriver(d:Driver){
-    if(cloud){void persist(()=>upsertDriver({...d,id:d.id.startsWith('demo-')?makeUuid():d.id}),'Conductor guardado en Supabase.');return}
-    setDrivers(p=>p.some(x=>x.id===d.id)?p.map(x=>x.id===d.id?d:x):[...p,d]);setNotice('Conductor guardado localmente.')
-  }
-  function saveFaultReview(r:FaultReview){
-    if(cloud){void persist(()=>upsertFaultReview(r),'Seguimiento guardado en Supabase.');return}
-    setFaultReviews(p=>p.some(x=>x.inspectionId===r.inspectionId)?p.map(x=>x.inspectionId===r.inspectionId?r:x):[...p,r]);setNotice('Seguimiento guardado localmente.')
-  }
+  async function saveIncident(entry:Incident){if(!activeDriver||!activeVehicle)return;await save('incidents',{...entry,vehicleId:activeVehicle.id,driverId:activeDriver.id},true)}
+  async function saveInspection(entry:Inspection){if(!activeDriver||!activeVehicle)return;await save('inspections',{...entry,id:makeUuid(),vehicleId:activeVehicle.id,driverId:activeDriver.id},true)}
+  async function saveMaintenance(entry:Maintenance){if(!activeDriver||!activeVehicle)return;await save('maintenances',{...entry,id:makeUuid(),vehicleId:activeVehicle.id,driverId:activeDriver.id})}
+  async function saveVehicle(v:Vehicle){await save('vehicles',v)}
+  async function saveDriver(d:Driver){await save('drivers',d)}
+  async function saveFaultReview(r:FaultReview){await save('faultReviews',r)}
 
-  if (!role) return <Login onLogin={r=>{setRole(r);setPage('inicio')}} />
+  if (!role) return <Login onLogin={r=>{setRole(r);setPage('inicio');setMenuOpen(false);window.scrollTo(0,0)}} />
   if(cloudLoading)return <div className="cloud-loading">Cargando datos de SALBOVINA...</div>
 
   const isDriver = role === 'conductor'
-  const nav = isDriver ? driverNav : adminNav
+  const nav = isDriver ? driverNav : adminNav.filter(n=>!['vehicles','drivers'].includes(n.key) && (role==='administracion'||!['vehiculos','conductores'].includes(n.key)))
   const currentLabel = nav.find(n=>n.key===page)?.label ?? 'Inicio'
   const content = isDriver
-    ? page === 'inspeccion' ? activeVehicle && activeDriver ? <InspectionForm onSave={saveInspection} onCancel={()=>navigate('inicio')} vehicle={activeVehicle} driver={activeDriver}/> : <MissingAssignment />
+    ? page === 'novedad' ? activeVehicle?<IncidentForm vehicle={activeVehicle} onSave={saveIncident}/>:<MissingAssignment/>
+      : page === 'inspeccion' ? activeVehicle && activeDriver ? <InspectionForm onSave={saveInspection} onCancel={()=>navigate('inicio')} vehicle={activeVehicle} driver={activeDriver}/> : <MissingAssignment />
       : page === 'mantenimientos' ? activeVehicle ? <MaintenancePage cloudMode={Boolean(cloud)} records={ownMaintenances} vehicle={activeVehicle} onSave={saveMaintenance}/> : <MissingAssignment />
       : page === 'vehiculo' ? activeVehicle && activeDriver ? <VehicleDetail cloudMode={Boolean(cloud)} vehicle={activeVehicle} driver={activeDriver} onInspect={()=>navigate('inspeccion')}/> : <MissingAssignment />
-      : <>{!cloud&&<DemoDriverPicker drivers={drivers} vehicles={vehicles} activeId={activeDriver?.id??''} onChange={setSelectedDriverId}/>}<DriverHome cloudMode={Boolean(cloud)} inspections={ownInspections} maintenances={ownMaintenances} reviews={faultReviews} driver={activeDriver} vehicle={activeVehicle} onNavigate={navigate}/></>
+      : <>{!cloud&&<DemoDriverPicker drivers={drivers} vehicles={vehicles} activeId={activeDriver?.id??''} onChange={setSelectedDriverId}/>}<DriverHome cloudMode={Boolean(cloud)} inspections={ownInspections} incidents={incidents.filter(i=>i.vehicleId===activeVehicle?.id)} maintenances={ownMaintenances} reviews={faultReviews} driver={activeDriver} vehicle={activeVehicle} onNavigate={navigate}/></>
     : page === 'inspecciones' ? <RecordsPage cloudMode={Boolean(cloud)} kind="inspections" inspections={inspections} maintenances={maintenances} vehicles={vehicles} drivers={drivers}/>
-      : page === 'novedades' ? <FaultManager inspections={inspections} vehicles={vehicles} drivers={drivers} reviews={faultReviews} onSave={saveFaultReview}/>
+      : page === 'novedades' ? <FaultManager readOnly={!mayWrite(role,'faultReviews')} inspections={[...inspections,...incidents]} vehicles={vehicles} drivers={drivers} reviews={faultReviews} onSave={saveFaultReview}/>
       : page === 'mantenimientos' ? <RecordsPage cloudMode={Boolean(cloud)} kind="maintenance" inspections={inspections} maintenances={maintenances} vehicles={vehicles} drivers={drivers}/>
       : page === 'vehiculos' ? <FleetVehicles vehicles={vehicles} drivers={drivers} onUpsert={saveVehicle} cloudMode={Boolean(cloud)}/>
       : page === 'conductores' ? <FleetDrivers drivers={drivers} vehicles={vehicles} onUpsert={saveDriver} profiles={cloudProfiles} cloudMode={Boolean(cloud)}/>
-      : page === 'pesv' ? <PesvPage />
-      : <AdminHome cloudMode={Boolean(cloud)} inspections={inspections} maintenances={maintenances} vehicles={vehicles} drivers={drivers} faultReviews={faultReviews} onNavigate={navigate}/>
+      : page === 'pesv' ? <WorkspaceModules repository={repository} role={role} version={moduleVersion} save={save}/>
+      : <AdminHome cloudMode={Boolean(cloud)} inspections={inspections} incidents={incidents} maintenances={maintenances} vehicles={vehicles} drivers={drivers} faultReviews={faultReviews} onNavigate={navigate}/>
 
   return <div className="app-shell">
     {menuOpen && <button className="sidebar-overlay" onClick={()=>setMenuOpen(false)} aria-label="Cerrar menú"/>}
@@ -243,11 +204,12 @@ export default function App({cloud,onCloudLogout}: {cloud?:CloudIdentity,onCloud
       <div className="sidebar-workspace"><span className="workspace-label">ESPACIO DE TRABAJO</span><div className="workspace-profile"><span className="avatar-small">{isDriver ? (activeDriver?.name?.slice(0,1).toUpperCase()??'C') : 'A'}</span><div><strong>{isDriver ? (activeDriver?.name ?? 'Conductor') : (cloud?.displayName||'Administración')}</strong><small>{isDriver ? 'Mi espacio' : 'Panel empresarial'}</small></div></div></div>
       <div className="sidebar-nav-label">MENÚ PRINCIPAL</div>
       <nav className="sidebar-nav" aria-label="Navegación principal">{nav.map(item=><button key={item.key} className={`sidebar-link ${page===item.key?'active':''}`} onClick={()=>navigate(item.key)}><item.icon size={19} strokeWidth={2}/><span>{item.label}</span>{page===item.key && <span className="active-dot"/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="sidebar-support"><ShieldCheck size={18}/><div><strong>Seguridad vial</strong><span>Tu compromiso hace la diferencia.</span></div></div><button className="logout-btn" onClick={()=>{if(cloud){onCloudLogout?.()}else{setRole(null);setPage('inicio')}}}><LogOut size={18}/> Cerrar sesión</button></div>
+      <div className="sidebar-bottom"><div className="sidebar-support"><ShieldCheck size={18}/><div><strong>Seguridad vial</strong><span>Tu compromiso hace la diferencia.</span></div></div><button className="logout-btn" onClick={()=>{setMenuOpen(false);if(cloud){onCloudLogout?.()}else{setRole(null);setPage('inicio')}}}><LogOut size={18}/> Cerrar sesión</button></div>
     </aside>
     <div className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="menu-toggle" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú"><Menu size={22}/></button><div className="breadcrumb"><span>Mi espacio</span><ChevronRight size={15}/><strong>{currentLabel}</strong></div></div><div className="topbar-right"><div className="topbar-company"><img src="/logos/la-especial-logo.png" alt="Sales Mineralizadas La Especial S.A.S." /></div>{cloud ? <Tag tone="success"><CheckCircle2 size={13}/> Conectado</Tag> : <Tag tone="warning"><CloudOff size={13}/> Demo local</Tag>}<div className="header-avatar">{isDriver?'C':'A'}</div></div></header>
-      <main className="content fade-up">{cloudError&&<div className="cloud-error" role="alert"><TriangleAlert size={20}/><span>{cloudError}</span><button onClick={()=>{setCloudError('');void refreshCloud().catch(e=>setCloudError(String(e)))}}>Reintentar</button></div>}{saving&&<div className="cloud-saving">Guardando en la nube...</div>}{content}</main>
+      <header className="topbar"><div className="topbar-left"><button className="menu-toggle" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú"><Menu size={22}/></button><div className="breadcrumb"><span>Mi espacio</span><ChevronRight size={15}/><strong>{currentLabel}</strong></div></div><div className="topbar-right"><div className="topbar-company"><img src="/logos/la-especial-logo.png" alt="Sales Mineralizadas La Especial S.A.S." /></div>{cloud ? <Tag tone="success"><CheckCircle2 size={13}/> Cuenta individual</Tag> : <Tag tone="warning"><CloudOff size={13}/> Demo local</Tag>}<div className="header-avatar">{isDriver?'C':'A'}</div></div></header>
+      <main className="content fade-up"><UpdateNotice/><SyncPanel online={online} cloud={Boolean(cloud)} operations={operations} error="" onRetry={()=>{void (async()=>{for(const op of operations.filter(o=>o.state==='error'))await repository.updateOperation({...op,state:'pending',attempts:0,nextAttempt:0});await synchronize()})()}} onResolve={op=>{download('salbovina-conflicto.json',JSON.stringify(op,null,2));void repository.adoptRemote(op).then(refreshCloud)}}/>{cloudError&&<div className="cloud-error" role="alert"><TriangleAlert size={20}/><span>{cloudError}</span><button onClick={()=>{setCloudError('');void refreshCloud().catch(e=>setCloudError(String(e)))}}>Reintentar</button></div>}{saving&&<div className="cloud-saving">Guardando en el dispositivo...</div>}{content}</main>
+      {isDriver&&<nav className="bottom-nav" aria-label="Navegación móvil">{driverNav.map(n=><button key={n.key} aria-current={page===n.key?'page':undefined} onClick={()=>navigate(n.key)}><n.icon size={21}/><span>{n.label}</span></button>)}</nav>}
       {notice && <div role="status" className="toast"><CheckCircle2 size={19}/>{notice}<button aria-label="Cerrar mensaje" onClick={()=>setNotice('')}><X size={17}/></button></div>}
     </div>
   </div>
@@ -259,44 +221,47 @@ function PageHeading({ eyebrow, title, text, action }: { eyebrow?: string, title
 function QuickAction({ icon: Icon, title, sub, onClick }: {icon: typeof Truck,title:string,sub:string,onClick:()=>void}) {
   return <button className="quick-action" onClick={onClick}><div className="quick-icon"><Icon size={23}/></div><div><strong>{title}</strong><p>{sub}</p></div><ArrowRight className="quick-arrow" size={19}/></button>
 }
-function DriverHome({ inspections, maintenances, reviews, driver, vehicle, onNavigate, cloudMode=false }: {cloudMode?:boolean,inspections:Inspection[],maintenances:Maintenance[],reviews:FaultReview[],driver?:Driver,vehicle?:Vehicle,onNavigate:(next:string)=>void}) {
+function DriverHome({ inspections, incidents, maintenances, reviews, driver, vehicle, onNavigate, cloudMode=false }: {cloudMode?:boolean,inspections:Inspection[],incidents:Incident[],maintenances:Maintenance[],reviews:FaultReview[],driver?:Driver,vehicle?:Vehicle,onNavigate:(next:string)=>void}) {
   const last = inspections[0]
-  const unresolved = inspections.filter(i=>i.hasFault && reviews.find(r=>r.inspectionId===i.id)?.status!=='atendida')
+  const unresolved = [...inspections,...incidents].filter(i=>i.hasFault && reviews.find(r=>r.inspectionId===i.id)?.status!=='atendida')
+  const blocked=vehicle?blockedVehicle(vehicle.id,[...inspections,...incidents],reviews):false
   const greeting = new Date().getHours()<12 ? 'Buenos días' : new Date().getHours()<19 ? 'Buenas tardes' : 'Buenas noches'
   return <>
     <PageHeading title={`${greeting}, ${driver?.name?.split(' ')[0] ?? 'conductor'} 👋`} text="Tu espacio para tener cada recorrido bajo control." eyebrow="PORTAL DEL CONDUCTOR"/>
     <div className="driver-hero"><div className="hero-text"><span className="hero-pill"><Sparkles size={15}/> TU SEGURIDAD ES PRIMERO</span><h2>Un buen viaje comienza<br/>con una buena revisión.</h2><p>Antes de salir, verifica las condiciones de tu vehículo y registra cualquier novedad.</p><button className="light-button" onClick={()=>onNavigate('inspeccion')}>Iniciar inspección <ArrowRight size={18}/></button></div><div className="hero-visual"><div className="hero-visual-bg"/><div className="hero-logo-frame"><img src="/logos/salbovina-logo.png" alt="Logo oficial SALBOVINA" /></div><div className="floating-card"><CheckCircle2 size={18}/> Inspección inteligente</div></div></div>
-    {unresolved.length>0 && <div className="fault-driver-warning"><TriangleAlert size={23}/><div><strong>{unresolved.length} novedad(es) reportada(s) sin seguimiento cerrado</strong><p>Comunica estas fallas al responsable de la empresa. Este sistema de prueba no autoriza la circulación del vehículo.</p></div></div>}
+    {unresolved.length>0 && <div className="fault-driver-warning"><TriangleAlert size={23}/><div><strong>{unresolved.length} novedad(es) · {blocked?'Habilitación interna bloqueada':'En seguimiento'}</strong><p>Comunica estas fallas al responsable de la empresa. Este sistema de prueba no autoriza la circulación del vehículo.</p></div></div>}
     {!vehicle && <div className="local-banner"><TriangleAlert size={20}/><span><b>Sin vehículo asignado.</b> Entra como administrador y crea los registros de prueba antes de empezar.</span></div>}
     <div className="stats-grid stats-driver">
       <div className="stat-card"><div className="stat-icon blue"><Truck size={21}/></div><span>Vehículo asignado</span><b>{vehicle?.plate??'Sin asignar'}</b><small>{vehicle?`${vehicle.brand} ${vehicle.model}`:'Regístralo desde administración'}</small></div>
       <div className="stat-card"><div className="stat-icon aqua"><Gauge size={21}/></div><span>Último kilometraje</span><b>{last ? new Intl.NumberFormat('es-CO').format(last.km) : (vehicle?new Intl.NumberFormat('es-CO').format(vehicle.km):'—')} <small>{last?'km':''}</small></b><small>{last?'Última inspección':'Kilometraje inicial'}</small></div>
-      <div className="stat-card"><div className="stat-icon amber"><ClipboardCheck size={21}/></div><span>Inspecciones guardadas</span><b>{inspections.length}</b><small>{cloudMode?'En la nube':'En este dispositivo'}</small></div>
-      <div className="stat-card"><div className="stat-icon violet"><Wrench size={21}/></div><span>Mantenimientos</span><b>{maintenances.length}</b><small>{cloudMode?'Registros en la nube':'Registros locales'}</small></div>
+      <div className="stat-card"><div className="stat-icon amber"><ClipboardCheck size={21}/></div><span>Inspecciones guardadas</span><b>{inspections.length}</b><small>{cloudMode?'Disponible en dispositivo':'En este dispositivo'}</small></div>
+      <div className="stat-card"><div className="stat-icon violet"><Wrench size={21}/></div><span>Mantenimientos</span><b>{maintenances.length}</b><small>{cloudMode?'Copia de trabajo':'Registros locales'}</small></div>
     </div>
     <div className="two-cols">
       <Panel title="Accesos rápidos" subtitle="Lo que necesitas durante tu jornada"><div className="quick-list"><QuickAction icon={ClipboardCheck} title="Inspección preoperacional" sub="Completa la revisión de tu vehículo" onClick={()=>onNavigate('inspeccion')}/><QuickAction icon={Wrench} title="Registrar mantenimiento" sub="Agrega el trabajo realizado y su costo" onClick={()=>onNavigate('mantenimientos')}/><QuickAction icon={CarFront} title="Consultar mi vehículo" sub="Revisa la información básica" onClick={()=>onNavigate('vehiculo')}/></div></Panel>
       <Panel title="Tu actividad" subtitle="Información guardada en este navegador"><div className="timeline">{inspections.length+maintenances.length===0 ? <div className="empty-mini"><FileClock size={32}/><strong>Aún no hay movimientos</strong><span>Cuando registres una inspección o mantenimiento aparecerá aquí.</span></div> : <>{inspections.slice(0,2).map(r=><div className="timeline-item" key={r.id}><div className="timeline-icon"><ClipboardCheck size={17}/></div><div><strong>Inspección guardada</strong><small>{new Date(r.date).toLocaleString('es-CO')}</small></div><Tag tone={r.hasFault?'danger':'success'}>{r.hasFault?'Con novedades':'Sin fallas'}</Tag></div>)}{maintenances.slice(0,2).map(r=><div className="timeline-item" key={r.id}><div className="timeline-icon"><Wrench size={17}/></div><div><strong>{r.kind}</strong><small>{new Date(r.date).toLocaleString('es-CO')}</small></div></div>)}</>}</div></Panel>
     </div>
-    <div className="local-banner"><CloudOff size={20}/><span><b>Modo demostración.</b> Estos registros permanecen en este navegador y todavía NO se comparten con administración en otros dispositivos.</span></div>
+    <div className="local-banner"><CloudOff size={20}/><span><b>{cloudMode?'Registros disponibles sin señal.':'Modo demostración.'}</b> Consulta el indicador de sincronización antes de cerrar la jornada.</span></div>
   </>
 }
 
-function InspectionForm({ onSave, onCancel, vehicle, driver }: {onSave:(entry:Inspection)=>void,onCancel:()=>void,vehicle:Vehicle,driver:Driver}) {
+function InspectionForm({ onSave, onCancel, vehicle, driver }: {onSave:(entry:Inspection)=>Promise<void>,onCancel:()=>void,vehicle:Vehicle,driver:Driver}) {
   const [step, setStep] = useState(0)
   const [km, setKm] = useState('')
   const [results, setResults] = useState<Record<string, CheckValue>>({})
   const [notes, setNotes] = useState('')
+  const [evidence,setEvidence]=useState('')
+  const [busy,setBusy]=useState(false)
   const [error, setError] = useState('')
   const totalSteps = 4
   const current = INSPECTION_ITEMS[step - 1]
   const hasFault = useMemo(()=>Object.values(results).some(v=>v==='falla'),[results])
   const canContinue = step === 0 ? Number(km)>0 : step < 4 ? current.items.every(item=>Boolean(results[item])) : true
   function next() {if(!canContinue) {setError('Completa todos los campos de este paso.');return};setError('');setStep(s=>Math.min(s+1,totalSteps))}
-  function finish() {
+  async function finish() {
     if (!Number.isFinite(Number(km)) || Number(km) <= 0 || INSPECTION_ITEMS.some(group=>group.items.some(item=>!results[item]))) {setError('Faltan respuestas.');return}
     if (hasFault && notes.trim().length < 8) {setError('Describe las fallas reportadas en las observaciones (mínimo 8 caracteres).');return}
-    onSave({id:`ins-${Date.now()}`, date:new Date().toISOString(),km:Number(km),results,notes,hasFault})
+    setBusy(true);try{await onSave({id:crypto.randomUUID(), date:new Date().toISOString(),km:Number(km),results,notes,hasFault,evidence})}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.')}finally{setBusy(false)}
   }
   return <>
     <PageHeading eyebrow="SEGURIDAD VIAL / INSPECCIÓN" title="Inspección preoperacional" text="Revisa tu vehículo antes de iniciar la marcha. Esta lista es una demostración y se debe validar con el responsable PESV." action={<Tag tone="blue"><ClipboardCheck size={14}/> Paso {step+1} de 5</Tag>}/>
@@ -305,34 +270,38 @@ function InspectionForm({ onSave, onCancel, vehicle, driver }: {onSave:(entry:In
       {step===0 ? <><div className="form-title-row"><div className="large-icon"><Gauge size={25}/></div><div><h2>Datos iniciales</h2><p>Registra la lectura actual del tablero.</p></div></div><label className="form-label" htmlFor="inspection-km">Kilometraje actual (km) *</label><input className="text-input" id="inspection-km" type="number" inputMode="numeric" min="1" value={km} onChange={e=>setKm(e.target.value)} placeholder="Ejemplo: 125430"/><div className="info-box"><Gauge size={18}/> El kilometraje se utiliza para llevar el historial y programar futuros mantenimientos.</div></>
       : step <= 3 ? <><div className="form-title-row"><div className="large-icon"><ClipboardCheck size={25}/></div><div><h2>{current.section}</h2><p>Selecciona el estado de cada elemento.</p></div></div><div className="check-list">{current.items.map(item=><div className="check-item" key={item}><b>{item}</b><div className="check-options">{([{value:'bien',label:'Bien'},{value:'falla',label:'Presenta falla'},{value:'na',label:'No aplica'}] as const).map(opt=><button key={opt.value} type="button" className={`option-button ${results[item]===opt.value ? `selected-${opt.value}` : ''}`} onClick={()=>setResults(p=>({...p,[item]:opt.value}))}>{results[item]===opt.value && <Check size={14}/>} {opt.label}</button>)}</div></div>)}</div></>
       : <><div className="form-title-row"><div className="large-icon"><FileText size={25}/></div><div><h2>Revisa y guarda</h2><p>Resumen de tu revisión.</p></div></div><div className="summary-row"><span>Vehículo</span><b>{vehicle.plate} · {vehicle.brand} {vehicle.model}</b></div><div className="summary-row"><span>Conductor</span><b>{driver.name}</b></div><div className="summary-row"><span>Kilometraje</span><b>{Number(km).toLocaleString('es-CO')} km</b></div><div className="summary-row"><span>Elementos evaluados</span><b>{Object.keys(results).length}</b></div><div className="summary-row"><span>Resultado</span><Tag tone={hasFault?'danger':'success'}>{hasFault?'Se reportaron fallas':'No se reportaron fallas'}</Tag></div><label className="form-label" htmlFor="inspection-notes">{hasFault?'Descripción de la falla (obligatoria)':'Observaciones adicionales (opcional)'}</label><textarea id="inspection-notes" className="text-input" rows={4} placeholder="Escribe novedades o comentarios..." value={notes} onChange={e=>setNotes(e.target.value)}/>{hasFault && <div className="warning-box"><TriangleAlert size={21}/><span><b>Hay fallas reportadas.</b> El vehículo no debe considerarse apto para circular sin la revisión correspondiente. Notifica de inmediato al responsable de flota. El registro no autoriza continuar el viaje y no equivale a una inspección técnica.</span></div>}</>}
-      {error && <p className="form-error"><TriangleAlert size={16}/>{error}</p>}
-      <div className="form-actions"><button className="secondary-button" type="button" onClick={step===0?onCancel:()=>{setStep(s=>s-1);setError('')}}><ArrowLeft size={17}/>{step===0?'Cancelar':'Anterior'}</button>{step<totalSteps ? <button className="primary-button" type="button" onClick={next} disabled={!canContinue}>Continuar <ArrowRight size={18}/></button>:<button className="primary-button" type="button" onClick={finish}><Save size={18}/> Guardar localmente</button>}</div>
+      {step===4&&<EvidenceInput value={evidence} onChange={setEvidence}/>}
+      {error && <p role="alert" className="form-error"><TriangleAlert size={16}/>{error}</p>}
+      <div className="form-actions"><button className="secondary-button" type="button" onClick={step===0?onCancel:()=>{setStep(s=>s-1);setError('')}}><ArrowLeft size={17}/>{step===0?'Cancelar':'Anterior'}</button>{step<totalSteps ? <button className="primary-button" type="button" onClick={next} disabled={!canContinue}>Continuar <ArrowRight size={18}/></button>:<button className="primary-button" type="button" disabled={busy} onClick={()=>void finish()}><Save size={18}/> Guardar localmente</button>}</div>
     </Panel><p className="small-print">Este es un formulario preliminar. No sustituye el formato de inspección aprobado por la empresa ni constituye una certificación de aptitud del vehículo.</p></div>
   </>
 }
 
-function MaintenancePage({ records, onSave, vehicle, cloudMode=false }: {records:Maintenance[],onSave:(entry:Maintenance)=>void,vehicle:Vehicle,cloudMode?:boolean}) {
+function MaintenancePage({ records, onSave, vehicle, cloudMode=false }: {records:Maintenance[],onSave:(entry:Maintenance)=>Promise<void>,vehicle:Vehicle,cloudMode?:boolean}) {
   const [kind,setKind]=useState('Cambio de aceite')
   const [km,setKm]=useState('')
   const [cost,setCost]=useState('')
   const [description,setDescription]=useState('')
+  const [evidence,setEvidence]=useState('')
+  const [workshop,setWorkshop]=useState('')
+  const [nextDate,setNextDate]=useState('')
+  const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  function submit(e:FormEvent) {
+  async function submit(e:FormEvent) {
     e.preventDefault()
     if(Number(km)<=0 || cost.trim()==='' || Number(cost)<0) {setError('Ingresa un kilometraje válido y un costo (puede ser 0).');return}
-    onSave({id:`mant-${Date.now()}`,date:new Date().toISOString(),kind,km:Number(km),cost:Number(cost),description})
-    setKm('');setCost('');setDescription('');setError('')
+    setBusy(true);try{await onSave({id:crypto.randomUUID(),date:new Date().toISOString(),kind,km:Number(km),cost:Number(cost),description,evidence,workshop,nextDate});setKm('');setCost('');setDescription('');setEvidence('');setError('')}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.')}finally{setBusy(false)}
   }
-  return <><PageHeading eyebrow="VEHÍCULO / MANTENIMIENTOS" title="Mantenimientos" text={`Vehículo ${vehicle.plate}. Registra trabajos y consulta el historial guardado en este navegador.`}/><div className="two-cols form-columns"><Panel title="Nuevo mantenimiento" subtitle="Registra la información del trabajo realizado"><form onSubmit={submit} className="maintenance-form"><label className="form-label" htmlFor="maintenance-type">Tipo de mantenimiento</label><select id="maintenance-type" className="text-input" value={kind} onChange={e=>setKind(e.target.value)}><option>Cambio de aceite</option><option>Frenos</option><option>Llantas</option><option>Revisión mecánica</option><option>Reparación correctiva</option><option>Otro</option></select><div className="form-row"><div><label className="form-label" htmlFor="maintenance-km">Kilometraje *</label><input id="maintenance-km" className="text-input" type="number" min="1" value={km} onChange={e=>setKm(e.target.value)} placeholder="125430"/></div><div><label className="form-label" htmlFor="maintenance-cost">Costo COP *</label><input id="maintenance-cost" className="text-input" type="number" min="0" value={cost} onChange={e=>setCost(e.target.value)} placeholder="180000"/></div></div><label className="form-label" htmlFor="maintenance-description">Descripción</label><textarea id="maintenance-description" className="text-input" rows={4} value={description} onChange={e=>setDescription(e.target.value)} placeholder="¿Qué trabajo se realizó?"/><div className="upload-placeholder"><Camera size={21}/><div><b>Foto de la factura</b><span>Se activará cuando conectemos almacenamiento seguro en la nube.</span></div></div>{error && <p className="form-error"><TriangleAlert size={16}/>{error}</p>}<button className="primary-button" type="submit"><Plus size={18}/> Guardar mantenimiento</button></form></Panel><Panel title="Historial de registros" subtitle={cloudMode?'Registros guardados en la nube':'Guardados solo en este dispositivo'}>{records.length===0?<div className="empty-mini roomy"><Wrench size={38}/><strong>No hay mantenimientos todavía</strong><span>El primer registro aparecerá aquí.</span></div>:<div className="record-list">{records.map(r=><div className="record-row" key={r.id}><div className="timeline-icon"><Wrench size={18}/></div><div><b>{r.kind}</b><span>{new Date(r.date).toLocaleString('es-CO')} · {r.km.toLocaleString('es-CO')} km</span><small>{r.description}</small></div><strong>{r.cost.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</strong></div>)}</div>}</Panel></div></>
+  return <><PageHeading eyebrow="VEHÍCULO / MANTENIMIENTOS" title="Mantenimientos" text={`Vehículo ${vehicle.plate}. Registra trabajos y consulta el historial guardado en este navegador.`}/><div className="two-cols form-columns"><Panel title="Nuevo mantenimiento" subtitle="Registra la información del trabajo realizado"><form onSubmit={submit} className="maintenance-form"><label className="form-label" htmlFor="maintenance-type">Tipo de mantenimiento</label><select id="maintenance-type" className="text-input" value={kind} onChange={e=>setKind(e.target.value)}><option>Cambio de aceite</option><option>Frenos</option><option>Llantas</option><option>Revisión mecánica</option><option>Reparación correctiva</option><option>Otro</option></select><div className="form-row"><div><label className="form-label" htmlFor="maintenance-km">Kilometraje *</label><input id="maintenance-km" className="text-input" type="number" min="1" value={km} onChange={e=>setKm(e.target.value)} placeholder="125430"/></div><div><label className="form-label" htmlFor="maintenance-cost">Costo COP *</label><input id="maintenance-cost" className="text-input" type="number" min="0" value={cost} onChange={e=>setCost(e.target.value)} placeholder="180000"/></div></div><label className="form-label" htmlFor="maintenance-description">Descripción</label><textarea id="maintenance-description" className="text-input" rows={4} value={description} onChange={e=>setDescription(e.target.value)} placeholder="¿Qué trabajo se realizó?"/><label className="form-label">Taller<input className="text-input" value={workshop} maxLength={200} onChange={e=>setWorkshop(e.target.value)}/></label><label className="form-label">Próxima intervención<input className="text-input" type="date" value={nextDate} onChange={e=>setNextDate(e.target.value)}/></label><EvidenceInput value={evidence} onChange={setEvidence}/>{error && <p className="form-error"><TriangleAlert size={16}/>{error}</p>}<button disabled={busy} className="primary-button" type="submit"><Plus size={18}/> Guardar mantenimiento</button></form></Panel><Panel title="Historial de registros" subtitle={cloudMode?'Registros guardados en la nube':'Guardados solo en este dispositivo'}>{records.length===0?<div className="empty-mini roomy"><Wrench size={38}/><strong>No hay mantenimientos todavía</strong><span>El primer registro aparecerá aquí.</span></div>:<div className="record-list">{records.map(r=><div className="record-row" key={r.id}><div className="timeline-icon"><Wrench size={18}/></div><div><b>{r.kind}</b><span>{new Date(r.date).toLocaleString('es-CO')} · {r.km.toLocaleString('es-CO')} km</span><small>{r.description}</small></div><strong>{r.cost.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</strong></div>)}</div>}</Panel></div></>
 }
 
 function VehicleDetail({onInspect, vehicle, driver, cloudMode=false}:{onInspect:()=>void,vehicle:Vehicle,driver:Driver,cloudMode?:boolean}) {
   return <><PageHeading eyebrow="MIS DATOS / VEHÍCULO" title="Mi vehículo" text={cloudMode?'Ficha del vehículo asociado a tu cuenta.':'Ficha del vehículo asignado en esta demostración local.'}/><div className="two-cols"><Panel><div className="vehicle-illustration"><Truck size={116} strokeWidth={1.1}/></div><div className="vehicle-details-head"><h2>{vehicle.brand} {vehicle.model}</h2><Tag tone="blue">Asignado</Tag></div><div className="summary-row"><span>Placa</span><b>{vehicle.plate}</b></div><div className="summary-row"><span>Tipo</span><b>{vehicle.category}</b></div><div className="summary-row"><span>Año</span><b>{vehicle.year}</b></div><div className="summary-row"><span>Conductor</span><b>{driver.name}</b></div><button className="primary-button vehicle-cta" onClick={onInspect}><ClipboardCheck size={18}/> Realizar inspección</button></Panel><Panel title="Documentos del vehículo" subtitle={cloudMode?'Información almacenada en Supabase':'Información registrada en este navegador'}><div className="doc-item"><FileText size={20}/><div><b>SOAT</b><small>{vehicle.soatUntil||'Sin configurar'}</small></div></div><div className="doc-item"><FileText size={20}/><div><b>Revisión técnico-mecánica</b><small>{vehicle.tecnicUntil||'Sin configurar'}</small></div></div><div className="doc-item"><FileText size={20}/><div><b>Notas</b><small>{vehicle.notes||'Sin observaciones'}</small></div></div></Panel></div></>
 }
 
-function AdminHome({inspections,maintenances,vehicles,drivers,faultReviews,onNavigate,cloudMode=false}:{cloudMode?:boolean,inspections:Inspection[],maintenances:Maintenance[],vehicles:Vehicle[],drivers:Driver[],faultReviews:FaultReview[],onNavigate:(next:string)=>void}) {
-  const incidents = inspections.filter(i=>i.hasFault && faultReviews.find(r=>r.inspectionId===i.id)?.status!=='atendida').length
-  return <><PageHeading eyebrow="PANEL DE ADMINISTRACIÓN" title="Resumen de tu flota" text="Una vista central para organizar la seguridad vial y los vehículos." action={<Tag tone="blue"><CalendarDays size={14}/> {new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</Tag>}/><div className="stats-grid"><div className="stat-card"><div className="stat-icon blue"><Truck size={22}/></div><span>Vehículos</span><b>{vehicles.length}</b><small>{cloudMode?'En la nube':'Registrados localmente'}</small></div><div className="stat-card"><div className="stat-icon aqua"><Users size={22}/></div><span>Conductores</span><b>{drivers.length}</b><small>{cloudMode?'En la nube':'Registrados localmente'}</small></div><div className="stat-card"><div className="stat-icon violet"><ClipboardCheck size={22}/></div><span>Inspecciones</span><b>{inspections.length}</b><small>{cloudMode?'Registros en la nube':'Solo registros de este navegador'}</small></div><div className="stat-card"><div className="stat-icon amber"><TriangleAlert size={22}/></div><span>Novedades sin cerrar</span><b>{incidents}</b><small>{cloudMode?'En la nube':'Seguimiento local pendiente'}</small></div></div><div className="two-cols"><Panel title="Gestión rápida" subtitle="Accede a los módulos principales"><div className="quick-list"><QuickAction icon={ClipboardCheck} title="Consultar inspecciones" sub="Revisiones registradas" onClick={()=>onNavigate('inspecciones')}/><QuickAction icon={TriangleAlert} title="Seguimiento de novedades" sub={`${incidents} reportes pendientes o en revisión`} onClick={()=>onNavigate('novedades')}/><QuickAction icon={Wrench} title="Historial de mantenimientos" sub={`${maintenances.length} mantenimientos guardados`} onClick={()=>onNavigate('mantenimientos')}/><QuickAction icon={Truck} title="Gestionar vehículos" sub="Registrar y editar la flota" onClick={()=>onNavigate('vehiculos')}/><QuickAction icon={Users} title="Administrar conductores" sub="Perfiles y asignación de vehículos" onClick={()=>onNavigate('conductores')}/><QuickAction icon={ShieldCheck} title="Gestión PESV" sub="Documentación y próximos módulos" onClick={()=>onNavigate('pesv')}/></div></Panel><Panel title="Estado de implementación" subtitle="Construiremos estas funciones por etapas"><div className="roadmap-list"><div><span className="roadmap-mark done"><Check size={16}/></span><div><b>Diseño base</b><small>Ingreso de prueba y dos entornos</small></div><Tag tone="success">Demo</Tag></div><div><span className="roadmap-mark done"><Check size={16}/></span><div><b>Inspecciones y novedades</b><small>Registro y seguimiento local de fallas</small></div><Tag tone="success">Demo</Tag></div><div><span className="roadmap-mark soon"><Clock3 size={16}/></span><div><b>Usuarios y datos en la nube</b><small>Inicio de sesión real y permisos RLS</small></div><Tag tone={cloudMode?'success':'neutral'}>{cloudMode?'Conectado':'Configurable'}</Tag></div><div><span className="roadmap-mark soon"><Clock3 size={16}/></span><div><b>Modo sin internet</b><small>Sincronización entre dispositivos</small></div><Tag>Próximo</Tag></div></div></Panel></div>{!cloudMode&&<div className="local-banner"><CloudOff size={20}/><span><b>Atención:</b> este tablero no recibe información de otros celulares. Solo enseña los registros creados en este mismo navegador.</span></div>}</>
+function AdminHome({inspections,incidents:incidentRecords,maintenances,vehicles,drivers,faultReviews,onNavigate,cloudMode=false}:{cloudMode?:boolean,inspections:Inspection[],incidents:Incident[],maintenances:Maintenance[],vehicles:Vehicle[],drivers:Driver[],faultReviews:FaultReview[],onNavigate:(next:string)=>void}) {
+  const incidents = [...inspections,...incidentRecords].filter(i=>i.hasFault && faultReviews.find(r=>r.inspectionId===i.id)?.status!=='atendida').length
+  return <><PageHeading eyebrow="PANEL DE ADMINISTRACIÓN" title="Resumen de tu flota" text="Una vista central para organizar la seguridad vial y los vehículos." action={<Tag tone="blue"><CalendarDays size={14}/> {new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</Tag>}/><div className="stats-grid"><div className="stat-card"><div className="stat-icon blue"><Truck size={22}/></div><span>Vehículos</span><b>{vehicles.length}</b><small>{cloudMode?'En la nube':'Registrados localmente'}</small></div><div className="stat-card"><div className="stat-icon aqua"><Users size={22}/></div><span>Conductores</span><b>{drivers.length}</b><small>{cloudMode?'En la nube':'Registrados localmente'}</small></div><div className="stat-card"><div className="stat-icon violet"><ClipboardCheck size={22}/></div><span>Inspecciones</span><b>{inspections.length}</b><small>{cloudMode?'Registros en la nube':'Solo registros de este navegador'}</small></div><div className="stat-card"><div className="stat-icon amber"><TriangleAlert size={22}/></div><span>Novedades sin cerrar</span><b>{incidents}</b><small>{cloudMode?'En la nube':'Seguimiento local pendiente'}</small></div></div><div className="two-cols"><Panel title="Gestión rápida" subtitle="Accede a los módulos principales"><div className="quick-list"><QuickAction icon={ClipboardCheck} title="Consultar inspecciones" sub="Revisiones registradas" onClick={()=>onNavigate('inspecciones')}/><QuickAction icon={TriangleAlert} title="Seguimiento de novedades" sub={`${incidents} reportes pendientes o en revisión`} onClick={()=>onNavigate('novedades')}/><QuickAction icon={Wrench} title="Historial de mantenimientos" sub={`${maintenances.length} mantenimientos guardados`} onClick={()=>onNavigate('mantenimientos')}/><QuickAction icon={Truck} title="Gestionar vehículos" sub="Registrar y editar la flota" onClick={()=>onNavigate('vehiculos')}/><QuickAction icon={Users} title="Administrar conductores" sub="Perfiles y asignación de vehículos" onClick={()=>onNavigate('conductores')}/><QuickAction icon={ShieldCheck} title="Gestión PESV" sub="Documentos, formación y reportes" onClick={()=>onNavigate('pesv')}/></div></Panel><Panel title="Estado de implementación" subtitle="Capacidades del prototipo actual"><div className="roadmap-list"><div><span className="roadmap-mark done"><Check size={16}/></span><div><b>Diseño base</b><small>Ingreso de prueba y cuatro roles</small></div><Tag tone="success">Demo</Tag></div><div><span className="roadmap-mark done"><Check size={16}/></span><div><b>Inspecciones y novedades</b><small>Registro y seguimiento local de fallas</small></div><Tag tone="success">Demo</Tag></div><div><span className="roadmap-mark soon"><Clock3 size={16}/></span><div><b>Usuarios y datos en la nube</b><small>Inicio de sesión real y permisos RLS</small></div><Tag tone={cloudMode?'success':'neutral'}>{cloudMode?'Conectado':'Configurable'}</Tag></div><div><span className="roadmap-mark soon"><Clock3 size={16}/></span><div><b>Modo sin internet</b><small>Almacenamiento local y cola de envío</small></div><Tag>Preparado</Tag></div></div></Panel></div>{!cloudMode&&<div className="local-banner"><CloudOff size={20}/><span><b>Atención:</b> este tablero no recibe información de otros celulares. Solo enseña los registros creados en este mismo navegador.</span></div>}</>
 }
 
 function RecordsPage({kind,inspections,maintenances,vehicles,drivers,cloudMode=false}:{cloudMode?:boolean,kind:'inspections'|'maintenance',inspections:Inspection[],maintenances:Maintenance[],vehicles:Vehicle[],drivers:Driver[]}) {
@@ -342,13 +311,3 @@ function RecordsPage({kind,inspections,maintenances,vehicles,drivers,cloudMode=f
   return <><PageHeading eyebrow="CONTROL / REGISTROS" title={inspectionMode?'Registro de inspecciones':'Registro de mantenimientos'} text={cloudMode?'Historial de registros almacenados en la nube.':'Historial local del navegador, incluidos registros antiguos.'}/><Panel title={inspectionMode?'Inspecciones registradas':'Mantenimientos registrados'} subtitle={`${inspectionMode?inspections.length:maintenances.length} registro(s) ${cloudMode?'en la nube':'en este navegador'}`}>{inspectionMode ? inspections.length===0 ? <div className="empty-mini roomy"><ClipboardCheck size={38}/><strong>Sin inspecciones guardadas</strong><span>Ingresa como conductor y completa una revisión de prueba.</span></div>:<div className="record-list">{inspections.map(r=><div className="record-row" key={r.id}><div className="timeline-icon"><ClipboardCheck size={18}/></div><div><b>{plateOf(r.vehicleId)} · {nameOf(r.driverId)}</b><span>{new Date(r.date).toLocaleString('es-CO')} · {r.km.toLocaleString('es-CO')} km</span><small>{r.notes||'Sin observaciones'}</small></div><Tag tone={r.hasFault?'danger':'success'}>{r.hasFault?'Con fallas':'Sin fallas'}</Tag></div>)}</div> : maintenances.length===0?<div className="empty-mini roomy"><Wrench size={38}/><strong>Sin mantenimientos guardados</strong><span>Ingresa como conductor y registra un mantenimiento de prueba.</span></div>:<div className="record-list">{maintenances.map(r=><div className="record-row" key={r.id}><div className="timeline-icon"><Wrench size={18}/></div><div><b>{r.kind} · {plateOf(r.vehicleId)}</b><span>{new Date(r.date).toLocaleString('es-CO')} · {r.km.toLocaleString('es-CO')} km · {nameOf(r.driverId)}</span><small>{r.description}</small></div><strong>{r.cost.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</strong></div>)}</div>}</Panel></>
 }
 
-
-function PesvPage() {
-  const modules = [
-    { icon:FileText,title:'Gestión documental',description:'Política, líder PESV, objetivos y evidencias de compromiso.' },
-    { icon:MapPin,title:'Riesgos y desplazamientos',description:'Rutas, identificación de riesgos y planificación de viajes.' },
-    { icon:Users,title:'Capacitación',description:'Actividades, responsables y evidencia de formación.' },
-    { icon:Activity,title:'Indicadores y mejora',description:'Seguimiento, reportes, auditorías y planes de acción.' },
-  ]
-  return <><PageHeading eyebrow="GESTIÓN / PESV" title="Plan Estratégico de Seguridad Vial" text="Aquí organizaremos los requisitos aplicables a SALBOVINA junto al responsable de seguridad vial."/><div className="pesv-banner"><div><Tag tone="blue"><ShieldCheck size={14}/> En planificación</Tag><h2>Todo el PESV, en un mismo lugar.</h2><p>La aplicación será una herramienta de registro, seguimiento y evidencia. Su uso no sustituye la implementación ni la verificación del PESV por personal responsable.</p></div><ShieldCheck size={84} strokeWidth={1.2}/></div><div className="pesv-grid">{modules.map(m=><Panel key={m.title}><div className="stat-icon blue"><m.icon size={22}/></div><h3>{m.title}</h3><p>{m.description}</p><Tag>Próxima etapa</Tag></Panel>)}</div></>
-}

@@ -1,0 +1,2 @@
+import { useEffect,useState } from 'react'
+export function UpdateNotice(){const [ready,setReady]=useState(false);useEffect(()=>{const handler=()=>setReady(true);window.addEventListener('salbovina-update-ready',handler);return()=>window.removeEventListener('salbovina-update-ready',handler)},[]);return ready?<p role="status" className="sync-panel">Hay una nueva versión. Guarda tus formularios y cierra todas las pestañas de SALBOVINA antes de volver a abrir. Los envíos pendientes se conservan.</p>:null}
