@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "android:prepare": "npm run build && cap sync android"
+    "android:prepare": "npm run build && cap sync android",
+    "android:doctor": "node scripts/android-doctor.mjs",
+    "android:debug": "npm run android:doctor && npm run android:prepare && node scripts/android-build.mjs",
+    "android:open": "cap open android"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

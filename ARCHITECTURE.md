@@ -20,5 +20,7 @@ Fotos reducidas JPEG dentro del registro privado (máx. 900 KB de texto), proteg
 
 ## Tecnología y operación
 Se conserva CSS existente, lucide y navegación simple por estado: añadir Tailwind, Router o Motion no aporta al tamaño actual. Zod, idb, Vitest, Playwright y plugin PWA sí resuelven requisitos concretos.
-Service worker precachea solo aplicación y recursos estáticos; no respuestas de Auth ni Supabase. Actualización con prompt, sin recarga forzada de formularios. Capacitor configurado, sin SDK Android ni build APK realizado.
+Service worker precachea solo aplicación y recursos estáticos; no respuestas de Auth ni Supabase. Actualización con prompt, sin recarga forzada de formularios. Proyecto Android Capacitor generado y sincronizado. JDK 21 y SDK 36 no disponibles; APK no compilada. En plataforma nativa se usa el bundle instalado, sin service worker.
 Sesión offline disponible solo para conductor, en la pestaña validada, máximo 12 horas. No hay autenticación offline de contraseña ni garantía de cifrado del navegador. Primera autenticación exige internet; revocaciones se comprueban al reconectar.
+
+Borradores: contrato DraftRepository y metadata IndexedDB por cuenta/vehículo. Validación Zod al recuperar, revisión optimista entre pestañas, UUID estable del registro y eliminación solo tras guardado confirmado. Un borrador no entra a la cola de sincronización.

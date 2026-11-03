@@ -1,13 +1,13 @@
 import { openDB, type DBSchema } from 'idb'
 import type { Envelope, Operation, Snapshot } from '../domain/entities'
-import type { LocalRepository } from '../domain/repositories'
+import type { LocalRepository, DraftRepository } from '../domain/repositories'
 interface FleetDB extends DBSchema {
   records:{key:string;value:Envelope}
   outbox:{key:string;value:Operation}
   meta:{key:string;value:unknown}
 }
 const key=(r:Envelope)=>`${r.kind}:${r.id}`
-export class IndexedRepository implements LocalRepository {
+export class IndexedRepository implements LocalRepository, DraftRepository {
   readonly db
   constructor(scope:string){this.db=openDB<FleetDB>(`salbovina-v06-${scope}`,1,{upgrade(db){db.createObjectStore('records');db.createObjectStore('outbox');db.createObjectStore('meta')}})}
   async snapshot():Promise<Snapshot> {
@@ -30,6 +30,15 @@ export class IndexedRepository implements LocalRepository {
     }catch(error){try{tx.abort()}catch{/* Puede haber terminado o abortado. */}await tx.done.catch(()=>{});throw error}
   }
   async operations(){return (await this.db).getAll('outbox')}
+  async readDraft(name:string){return await (await this.db).get('meta',`draft:${name}`) as {version:number;value:unknown}|undefined}
+  async writeDraft(name:string,value:unknown,expectedVersion:number){
+    const tx=(await this.db).transaction('meta','readwrite'),draftKey=`draft:${name}`
+    const previous=await tx.store.get(draftKey) as {version:number}|undefined
+    if((previous?.version??0)!==expectedVersion){await tx.done;throw Error('El borrador cambió en otra pestaña. Conserva tus respuestas y compara antes de continuar.')}
+    const version=expectedVersion+1
+    try{await tx.store.put({version,value},draftKey);await tx.done;return version}catch(error){try{tx.abort()}catch{/* transacción terminada */}await tx.done.catch(()=>{});throw error}
+  }
+  async clearDraft(name:string,expectedVersion:number){const tx=(await this.db).transaction('meta','readwrite');const previous=await tx.store.get(`draft:${name}`) as {version:number}|undefined;if(previous?.version===expectedVersion)await tx.store.delete(`draft:${name}`);await tx.done}
   async updateOperation(op:Operation){const tx=(await this.db).transaction(['outbox','meta'],'readwrite');const current=await tx.objectStore('outbox').get(key(op));if(current?.operationId===op.operationId){await tx.objectStore('outbox').put(op,key(op));if(op.error){const history=(await tx.objectStore('meta').get('sync-errors')??[]) as unknown[];await tx.objectStore('meta').put([...history,{at:new Date().toISOString(),operationId:op.operationId,state:op.state,attempts:op.attempts,error:op.error}].slice(-100),'sync-errors')}}await tx.done}
   async acknowledge(op:Operation,record:Envelope){const tx=(await this.db).transaction(['records','outbox'],'readwrite');const current=await tx.objectStore('outbox').get(key(op));if(current?.operationId===op.operationId){await tx.objectStore('records').put(record,key(record));await tx.objectStore('outbox').delete(key(op))}await tx.done}
   async merge(records:Envelope[],prune=false) {

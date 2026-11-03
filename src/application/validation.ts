@@ -13,3 +13,5 @@ const schemas={
  trainings:z.object({id:text,title:text.min(1),date,participants:text.min(1),content:text.min(1),completed:z.boolean(),evidence}).refine(v=>!v.completed||Boolean(v.evidence)),
 }
 export function validateRecord<K extends Kind>(kind:K,payload:Collections[K]){if(!schemas[kind].safeParse(payload).success)throw Error('Revisa los campos obligatorios, fechas, valores y evidencia del registro.')}
+export const inspectionDraft=z.object({entryId:z.uuid(),step:z.number().int().min(0).max(4),km:z.string().max(20),notes:text,results:z.record(z.string(),z.enum(['bien','falla','na'])),evidence:z.string().max(900000)})
+export const maintenanceDraft=z.object({entryId:z.uuid(),kind:text,km:z.string().max(20),cost:z.string().max(20),description:text,evidence:z.string().max(900000),workshop:text,nextDate:z.string().max(10)})

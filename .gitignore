@@ -18,3 +18,7 @@ test-results/
 coverage/
 android/.gradle/
 android/local.properties
+
+# Toolchain local opcional y artefactos de compilación Android
+.tools/
+android/**/build/

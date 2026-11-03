@@ -1,4 +1,9 @@
 import type { Envelope, Operation, Snapshot } from './entities'
+export interface DraftRepository {
+  readDraft(key:string):Promise<{version:number;value:unknown}|undefined>
+  writeDraft(key:string,value:unknown,expectedVersion:number):Promise<number>
+  clearDraft(key:string,expectedVersion:number):Promise<void>
+}
 export interface LocalRepository {
   snapshot():Promise<Snapshot>
   save(record:Envelope,queue:boolean):Promise<void>

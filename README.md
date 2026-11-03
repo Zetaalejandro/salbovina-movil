@@ -29,6 +29,8 @@ Playwright usa Microsoft Edge instalado y tamaño móvil emulado; necesita acces
 ## Offline y dispositivos
 Primera descarga/autenticación requiere señal. La sesión offline del conductor se conserva en la pestaña validada hasta 12 horas; cerrar sesión exige volver a autenticarse en línea. El navegador puede expulsar datos: sincronizar y verificar antes de cerrar jornada.
 PWA iPhone: publicar por HTTPS y usar Safari → Compartir → Añadir a pantalla de inicio. No se promete sincronización en segundo plano con la app cerrada. En Windows, localhost permite probar service worker.
-Capacitor: `capacitor.config.ts` preparado. Cuando se apruebe distribución Android y esté disponible el SDK, ejecutar `npx cap add android` una vez y `npm run android:prepare`. No se generó APK ni se requiere esto para la PWA.
+Capacitor: proyecto `android/` ya generado. `npm run android:prepare` compila y sincroniza los archivos web. `npm run android:doctor` comprueba JDK 21+ y Android SDK 36; `npm run android:debug` genera la APK de prueba cuando el toolchain está disponible. Salida: `android/app/build/outputs/apk/debug/app-debug.apk`. `npm run android:open` abre Android Studio si está instalado. No se generó APK: faltan JDK/SDK. La aceptación de licencias Android debe resolverse antes de instalar el toolchain.
 
 Documentación: `AGENTS.md`, `PROJECT_SPEC.md`, `ARCHITECTURE.md`, `SECURITY_LEGAL.md`, `PROGRESS.md`.
+
+Borradores de inspección y mantenimiento: esperar el indicador «Borrador guardado» antes de recargar. Se recuperan al volver al formulario; no equivalen a registros finalizados ni enviados.

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './presentation/App'
@@ -12,4 +13,4 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 import './presentation/advanced.css'
 import { registerSW } from 'virtual:pwa-register'
-registerSW({onOfflineReady(){console.info('Aplicación disponible sin conexión.')},onNeedRefresh(){window.dispatchEvent(new Event('salbovina-update-ready'))}})
+if(!Capacitor.isNativePlatform())registerSW({onOfflineReady(){console.info('Aplicación disponible sin conexión.')},onNeedRefresh(){window.dispatchEvent(new Event('salbovina-update-ready'))}})
