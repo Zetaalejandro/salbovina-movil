@@ -42,7 +42,9 @@ Responsable propuesto: Sales Mineralizadas La Especial S.A.S.; confirmar razón 
 | Fotografías y capacitación | Evidenciar revisión/formación | Roles autorizados | Igual al expediente; evitar terceros |
 | Recibos, auditoría, errores técnicos | Integridad, diagnóstico, incidentes | Oficina autorizada | Plazo diferenciado por aprobar |
 No reutilizar para monitoreo de productividad, publicidad ni vigilancia. No se recaba GPS. Informar finalidades y política antes de recolectar; conservar prueba de autorización o fundamento aplicable. No hay consentimiento implementado: es bloqueo para datos reales.
-Región Supabase, subencargados y flujos internacionales pendientes. Revisar transmisión vs transferencia, contrato de tratamiento, ubicación de respaldos y garantías según [Decreto 1074](https://cancilleria.gov.co/sites/default/files/Normograma/docs/decreto_1074_2015_pr026.htm).
+Supabase de desarrollo está alojado en São Paulo (Brasil), elegido entre las regiones disponibles; no se midió aún latencia desde los recorridos reales. Solo contiene datos ficticios. Subencargados y flujos internacionales siguen pendientes de revisión: transmisión vs transferencia, contrato de tratamiento, ubicación de respaldos y garantías según [Decreto 1074](https://cancilleria.gov.co/sites/default/files/Normograma/docs/decreto_1074_2015_pr026.htm).
+
+Storage `fleet-evidence` privado: JPEG reducido, objetos inmutables, rutas por actor/tipo/registro/operación, referencias validadas en PostgreSQL. Descarga exige lectura del registro asociado. Cargas fallidas antes del RPC pueden dejar objetos sin referencia, no visibles para clientes; definir limpieza por operador con plazo de seguridad que preserve reintentos pendientes. No otorgar borrado masivo al frontend.
 
 ## Derechos, incidentes y respaldo
 Designar responsable y canal accesible. Radicar consulta/reclamo, verificar identidad sin pedir información excesiva, localizar registros, evaluar acceso/rectificación/supresión y excepciones de conservación, responder dentro de plazos legales validados, y dejar trazabilidad. No borrar evidencia pendiente de obligación legal automáticamente.

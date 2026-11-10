@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), VitePWA({
     registerType:'prompt',
     includeAssets:['logos/*.png','favicon.png','app-icon.svg'],
-    manifest:{name:'SALBOVINA Móvil',short_name:'SALBOVINA',lang:'es-CO',start_url:'/',scope:'/',display:'standalone',theme_color:'#b51e36',background_color:'#f8f6f7',icons:[{src:'/app-icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]},
+    manifest:{name:'SALBOVINA Móvil',short_name:'SALBOVINA',lang:'es-CO',start_url:'/',scope:'/',display:'standalone',theme_color:'#b51e36',background_color:'#f8f6f7',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]},
     workbox:{navigateFallback:'/index.html',globPatterns:['**/*.{js,css,html,png,svg,woff2}'],runtimeCaching:[]},
   })],
 })

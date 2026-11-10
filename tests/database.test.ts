@@ -1,6 +1,6 @@
 import { beforeAll,afterAll,it,expect } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 const db=new PGlite()
 const admin='00000000-0000-4000-8000-000000000001',driver='00000000-0000-4000-8000-000000000002',other='00000000-0000-4000-8000-000000000003'
 const vehicleId='00000000-0000-4000-8000-000000000010'
@@ -13,12 +13,21 @@ beforeAll(async()=>{
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true))$$;
  grant usage on schema auth to authenticated;grant execute on all functions in schema auth to authenticated;
- create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`)
- await db.exec(readFileSync('supabase/migrations/202611030001_fleet.sql','utf8'))
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to authenticated;grant select,insert,update,delete on storage.objects to authenticated;`)
+ for(const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort())await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8'))
  await db.query('insert into auth.users values($1,$2),($3,$4),($5,$6)',[admin,'admin@example.invalid',driver,'driver@example.invalid',other,'other@example.invalid'])
  await db.query("update public.profiles set role='administracion' where user_id=$1",[admin])
 },30000)
 afterAll(async()=>{await db.close()})
+it('Storage: rechaza rutas ajenas y no expone objetos sin registro',async()=>{
+ await actor(driver,'aal1');const path=`${driver}/maintenances/${crypto.randomUUID()}/${crypto.randomUUID()}.jpg`
+ await db.query("insert into storage.objects(bucket_id,name) values('fleet-evidence',$1)",[path])
+ expect((await db.query('select * from storage.objects')).rows).toHaveLength(0)
+ await expect(db.query("insert into storage.objects(bucket_id,name) values('fleet-evidence',$1)",[`${other}/maintenances/${crypto.randomUUID()}/${crypto.randomUUID()}.jpg`])).rejects.toThrow()
+})
 it('migración: exige MFA y rechaza escritura directa',async()=>{await actor(admin,'aal1');await expect(push('vehicles',vehicleId,payload)).rejects.toThrow();await actor(admin);await expect(db.query("insert into public.fleet_records(id,kind,payload,created_by) values($1,'vehicles',$2,$3)",[vehicleId,JSON.stringify(payload),admin])).rejects.toThrow()})
 it('RPC: idempotencia, CAS y recibos atómicos',async()=>{await actor(admin);const operationId=crypto.randomUUID();expect((await push('vehicles',vehicleId,payload,0,operationId)).rows[0].result.record.revision).toBe(1);expect((await push('vehicles',vehicleId,payload,0,operationId)).rows[0].result.record.revision).toBe(1);await expect(push('vehicles',vehicleId,{...payload,km:200},0,operationId)).rejects.toThrow();expect((await push('vehicles',vehicleId,{...payload,km:200},0)).rows[0].result.status).toBe('conflict')})
 it('RLS: conductor no ve vehículo ajeno ni modifica flota',async()=>{await actor(other,'aal1');expect((await db.query('select * from public.fleet_records')).rows).toHaveLength(0);await expect(push('vehicles',vehicleId,payload,1)).rejects.toThrow();await expect(db.query("update public.profiles set role='administracion' where user_id=$1",[other])).rejects.toThrow()})

@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-demo/
 .env
 .env.*
 !.env.example
@@ -21,4 +22,5 @@ android/local.properties
 
 # Toolchain local opcional y artefactos de compilación Android
 .tools/
+.netlify/
 android/**/build/

@@ -7,3 +7,16 @@
 @media print{.sidebar,.topbar,.bottom-nav,.sync-panel,.module-tabs,button,form,.toast{display:none!important}.main-area{margin:0!important}.content{padding:0!important}.panel{box-shadow:none;break-inside:avoid}body{background:white!important}}
 
 @media(max-width:900px){.sidebar{z-index:50}.sidebar-overlay{z-index:49}}
+
+/* Mantener acciones y campos fuera de la barra fija al desplazarse en móvil. */
+@media(max-width:760px){
+  html{scroll-padding-bottom:110px}
+  .content button,.content input,.content textarea{scroll-margin-block:100px}
+  .maintenance-form{display:flex;flex-direction:column;align-items:stretch}
+  .maintenance-form>.primary-button{flex-shrink:0;min-height:48px}
+}
+@media(max-width:420px){
+  .topbar-left{min-width:0;flex:1}.breadcrumb{min-width:0;gap:6px}
+  .breadcrumb strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topbar-right .tag{display:none}
+}

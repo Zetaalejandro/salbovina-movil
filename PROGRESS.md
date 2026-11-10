@@ -1,38 +1,38 @@
-# Avance — 3 de noviembre de 2026
-## Completado en código
-- Fase 0: inspección; falla inicial de tipos Vite corregida; Git inicializado, respaldo 436c646.
-- Fase 1: entidades/reglas/contratos/casos de uso/adaptadores separados; UI existente conservada; login centrado, navegación inferior, accesibilidad y movimiento reducido.
-- Fase 2: IndexedDB, importación no destructiva de demo, inspección validada y cola transaccional.
-- Fase 3: Auth Supabase, recuperación, MFA administrativo, migración RLS/RPC/auditoría para base nueva.
-- Fase 4: revisión optimista, UUID, recibos idempotentes, reintentos, errores y comparación/adopción explícita de conflictos. Sincronización real pendiente de cuenta externa.
-- Fase 5: flota/asignación, seguimiento con clasificación/responsable, bloqueo interno por fallas, mantenimiento con costo/taller/próxima fecha/foto, documentos/alertas, capacitaciones y reportes Excel/CSV/impresión PDF.
-- Fase 6: PWA compilada y abre offline en Edge móvil emulado; proyecto Android Capacitor generado/sincronizado; pruebas de dominio/IndexedDB y PostgreSQL embebido.
+# Avance — 4 de noviembre de 2026
 
-## Verificación
-- 18 pruebas Vitest pasan: 13 de dominio/persistencia/sync + 5 PostgreSQL (migración, RLS, MFA, escritura directa denegada, idempotencia/CAS, asignación y bloqueo/cierre).
-- PostgreSQL embebido usa stubs de Auth/Storage: NO equivale a integración Supabase alojada.
-- Playwright: 4 pruebas pasan. Recorrido móvil con flota, inspección/mantenimiento/novedad independiente offline, seguimiento, documentos, capacitación con foto y descarga XLSX; PWA abre sin red; gerencia sin edición; escritorio sin desbordamiento.
-- Build TypeScript/Vite/PWA pasa; fragmento principal dividido; sin aviso de tamaño de chunks.
-- npm audit --omit=dev: 0 vulnerabilidades conocidas. Auditoría completa: 12 avisos en herramientas de desarrollo. No se forzaron versiones mayores incompatibles.
+## Estado funcional
+- Se conservan Clean Architecture, diseño SALBOVINA y los módulos anteriores.
+- Supabase REAL: salbovina-movil-dev, ref sfhrxqkgifivuohzlppo, SALBOVINA Desarrollo, gratuito, São Paulo (Brasil).
+- CLI 3.0.0 autenticada/vinculada. Dos migraciones aplicadas. Registro público cerrado, mínimo 12 caracteres y MFA TOTP administrativo. Exposición automática desactivada y RLS automático activado al crear proyecto.
+- .env.local conectado, solo clave publicable. Cuentas ficticias y secretos QA en .tools (ignorado por Git).
+- Flota/asignación, inspecciones, novedades, bloqueo/revisión SST, mantenimientos, documentos y capacitaciones guardan/consultan mediante RPC/RLS reales.
+- Fotos JPEG en Storage privado: rutas por actor/registro/operación, objetos inmutables, lectura ligada al registro autorizado y referencias verificadas en PostgreSQL. Offline conserva foto local.
+- IndexedDB transaccional, UUID estables, idempotencia, CAS, conflictos explícitos y reintentos. Borradores de inspección/mantenimiento recuperables.
+- Corregido botón de mantenimiento tapado al adjuntar foto en móvil.
+- PWA con PNG 192/512 y apple-touch-icon. Netlify preparado; autorización de cuenta pendiente.
+- JDK 21 y SDK 36 instalados en .tools con licencia autorizada. Scripts detectan herramientas locales; directorio temporal Java resuelve fallo Gradle sin cambios de seguridad del SO.
+- APK debug: android/app/build/outputs/apk/debug/app-debug.apk, 5.12 MB, firma v2 verificada.
+- SHA256 APK: 06BA47EB595D9DBAEDAF8B8668DC79EFD36F66F7F454E16B3369D5F6E6BFA0C0.
+
+## Verificación real
+- 19 Vitest aprobadas, incluyendo PostgreSQL embebido y políticas Storage con stubs.
+- 4 Playwright demo aprobadas: recorrido completo, borradores offline, XLSX, PWA sin red, roles y escritorio.
+- 2 Playwright conectadas aprobadas: administración con contraseña/MFA real; conductor guarda foto/mantenimiento offline, reconecta y segunda sesión consulta exactamente un registro remoto con evidencePath.
+- scripts/verify-remote.mjs aprobado contra Supabase real: cuatro roles, MFA, aislamiento entre conductores, flota/roles denegados, idempotencia/CAS, Storage privado/inmutable/anónimo denegado, inspección, bloqueo/cierre SST, novedad, documento, capacitación con foto, registro público denegado.
+- TypeScript/Vite/PWA, Capacitor sync y Gradle assembleDebug aprobados. Firma comprobada con apksigner.
+- Auditoría producción: 0 vulnerabilidades conocidas. No se forzaron actualizaciones incompatibles de herramientas de desarrollo.
+- Bundle comparado contra claves privadas reales: ningún secreto de servidor incluido.
 
 ## Pendientes externos y límites
-- Crear Supabase, decidir región/condiciones, aplicar migración nueva, crear usuarios ficticios/roles y configurar correo/redirecciones; no se inventaron credenciales.
-- Probar sincronización entre dos dispositivos, expiración/revocación de sesiones, políticas con Auth real, restauración y MFA/recuperación reales.
-- Validar formularios originales, clasificación PESV, matriz definitiva, privacidad/autorizaciones, retención y tratamiento internacional con SST/jurídica.
-- iPhone/Safari y Android físicos, instalación PWA real, cuotas/expulsión de almacenamiento y cámara HEIC no comprobados. Proyecto Android generado; APK pendiente por falta de JDK 21 y SDK 36 (diagnóstico ejecutado).
-- Fotos privadas se guardan dentro de registros; bucket reservado sin acceso. Sin firmas digitales ni PDF firmado.
-- Reporte de novedad independiente implementado. Licencia identifica titular conductor y vehículo de referencia; permisos de lectura restringen titulares.
-- No hay cifrado local propio, recuperación automática de dispositivo perdido ni respaldo externo de demo. No usar datos reales.
+- Netlify gratuito autorizado por usuario, login/términos aún pendientes. No hay URL pública de la app; la URL Supabase es backend, no PWA.
+- Android/iPhone físicos, cámara, instalación Safari, cuotas/expulsión de caché no comprobados. APK debug no es firma de producción.
+- Correo/recuperación en bandeja real, cuentas definitivas, retención y respaldo/restauración integral pendientes antes de datos reales.
+- Docker/WSL no instalados: stack Supabase local no ejecutado. Se probaron servicios remotos reales; PGlite no sustituye Auth/Storage.
+- Validar formularios originales, clasificación PESV, privacidad/autorizaciones, canal de titulares y tratamiento internacional en Brasil con SST/jurídica. Sin certificación legal ni GPS.
+- Objetos subidos antes de RPC fallido quedan privados sin referencia; limpieza debe preservar reintentos pendientes.
+- Navegador no garantiza confidencialidad/persistencia. Sesión offline conductor en pestaña previamente validada, máximo 12 h.
 
-## Siguiente tarea
-Integrar Supabase cuando exista el proyecto y ejecutar la matriz remota con dos usuarios/dispositivos. Revisar avisos de dependencias de desarrollo antes de producción.
-
-## Continuación
-- Punto de restauración de avances: a0d3918.
-- Proyecto Android generado; comandos android:doctor, android:prepare, android:debug y android:open. Sin cambios globales de Java/SDK ni aceptación automática de licencias.
-- Recuperación de borradores de inspección/mantenimiento con versiones y UUID estable. Conflictos entre pestañas conservan datos; borradores no se sincronizan.
-- Sin nuevas dependencias: se conserva la auditoría anterior. Verificación E2E de recarga offline de borradores de inspección y mantenimiento aprobada; las 4 pruebas de navegador pasan.
-
-- npm run android:prepare aprobado: build web + sincronización nativa correctos. Manifest sin HTTP claro y sin backup automático solicitado al sistema; logo corporativo y versión 0.6.0. Comportamiento nativo no probado por falta de toolchain/dispositivo.
-
-- Última verificación: 18 pruebas Vitest y 4 Playwright aprobadas; Excel descargado con estructura OOXML/filas válida; build y cap sync android aprobados. Auditoría no repetida porque no cambiaron dependencias.
+## Continuidad
+- Commits 436c646, a0d3918 y 74e19ed conservados. Etiqueta checkpoint-20261104-supabase.
+- Comandos: npm run dev; npm test; npm run test:e2e; npm run test:remote; npm run test:e2e:remote; npm run android:debug.
+- Siguiente acción: completar autorización Netlify, desplegar solo dist, verificar HTTPS/cabeceras/login y añadir URL exacta en Auth.
