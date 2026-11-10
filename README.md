@@ -35,3 +35,6 @@ Capacitor: `npm run android:doctor` comprueba el JDK 21 y SDK 36 instalados en `
 Documentación: `AGENTS.md`, `PROJECT_SPEC.md`, `ARCHITECTURE.md`, `SECURITY_LEGAL.md`, `PROGRESS.md`.
 
 Borradores de inspección y mantenimiento: esperar el indicador «Borrador guardado» antes de recargar. Se recuperan al volver al formulario; no equivalen a registros finalizados ni enviados.
+
+## Prueba HTTPS
+https://salbovina-movil-dev.netlify.app — publicada y comprobada el 10/11/2026. En iPhone, abrir en Safari y usar Compartir → Añadir a pantalla de inicio. La instalación física sigue pendiente. Las credenciales QA locales están en .tools/test-accounts.json; no publicarlas ni usarlas como cuentas de trabajadores.

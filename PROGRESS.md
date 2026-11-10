@@ -1,4 +1,4 @@
-# Avance — 4 de noviembre de 2026
+# Avance — 10 de noviembre de 2026
 
 ## Estado funcional
 - Se conservan Clean Architecture, diseño SALBOVINA y los módulos anteriores.
@@ -9,10 +9,10 @@
 - Fotos JPEG en Storage privado: rutas por actor/registro/operación, objetos inmutables, lectura ligada al registro autorizado y referencias verificadas en PostgreSQL. Offline conserva foto local.
 - IndexedDB transaccional, UUID estables, idempotencia, CAS, conflictos explícitos y reintentos. Borradores de inspección/mantenimiento recuperables.
 - Corregido botón de mantenimiento tapado al adjuntar foto en móvil.
-- PWA con PNG 192/512 y apple-touch-icon. Netlify preparado; autorización de cuenta pendiente.
+- PWA con PNG 192/512 y apple-touch-icon. Publicada en https://salbovina-movil-dev.netlify.app; sitio existente conservado.
 - JDK 21 y SDK 36 instalados en .tools con licencia autorizada. Scripts detectan herramientas locales; directorio temporal Java resuelve fallo Gradle sin cambios de seguridad del SO.
 - APK debug: android/app/build/outputs/apk/debug/app-debug.apk, 5.12 MB, firma v2 verificada.
-- SHA256 APK: 06BA47EB595D9DBAEDAF8B8668DC79EFD36F66F7F454E16B3369D5F6E6BFA0C0.
+- SHA256 APK: 89ABAC54F3615F5EEBC53565C9BD178F1540CAC6869C013B31B643C6E0269DCD.
 
 ## Verificación real
 - 19 Vitest aprobadas, incluyendo PostgreSQL embebido y políticas Storage con stubs.
@@ -24,7 +24,7 @@
 - Bundle comparado contra claves privadas reales: ningún secreto de servidor incluido.
 
 ## Pendientes externos y límites
-- Netlify gratuito autorizado por usuario, login/términos aún pendientes. No hay URL pública de la app; la URL Supabase es backend, no PWA.
+- Netlify gratuito autorizado y publicado; HTTPS 200, CSP y recursos PWA verificados. Instalación Safari física pendiente.
 - Android/iPhone físicos, cámara, instalación Safari, cuotas/expulsión de caché no comprobados. APK debug no es firma de producción.
 - Correo/recuperación en bandeja real, cuentas definitivas, retención y respaldo/restauración integral pendientes antes de datos reales.
 - Docker/WSL no instalados: stack Supabase local no ejecutado. Se probaron servicios remotos reales; PGlite no sustituye Auth/Storage.
@@ -35,4 +35,13 @@
 ## Continuidad
 - Commits 436c646, a0d3918 y 74e19ed conservados. Etiqueta checkpoint-20261104-supabase.
 - Comandos: npm run dev; npm test; npm run test:e2e; npm run test:remote; npm run test:e2e:remote; npm run android:debug.
-- Siguiente acción: completar autorización Netlify, desplegar solo dist, verificar HTTPS/cabeceras/login y añadir URL exacta en Auth.
+- Siguiente acción empresarial: prueba controlada en teléfonos físicos, correo de recuperación y validación de privacidad antes de datos reales.
+
+## Cierre verificable del 10/11/2026
+- Respaldo a907354 antes de modificar. Supabase encontrado INACTIVE; reactivado conservando ambas migraciones/tablas y recargado esquema API.
+- Matriz remota de cuatro roles/MFA/RLS/Storage/idempotencia/conflictos aprobada nuevamente.
+- 19 Vitest y 4 Playwright demo aprobadas. 3 Playwright sobre URL HTTPS aprobadas: PWA responsive/offline, administración MFA y conductor con inspección+novedad+mantenimiento/foto offline (3 operaciones), sincronización y lectura desde otra sesión.
+- Build actualizado y APK recompilada, firma verificada. Auth site_url y redirección HTTPS aplicadas remotamente.
+- Refinamiento con skills documentado en DESIGN.md. Detector Impeccable sobre advanced.css sin hallazgos después de corregir borde; Taste GATE: ERROR por Chrome no disponible, no se declara aprobado.
+- Sin repetir auditoría de dependencias: no cambiaron desde la auditoría previa.
+- Consulta administrativa de la inspección offline sincronizada comprobada mediante Playwright con MFA en la URL pública.

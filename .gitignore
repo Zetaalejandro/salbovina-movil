@@ -23,4 +23,5 @@ android/local.properties
 # Toolchain local opcional y artefactos de compilación Android
 .tools/
 .netlify/
+.taste-skill/
 android/**/build/
