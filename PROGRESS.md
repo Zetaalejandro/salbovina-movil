@@ -57,3 +57,9 @@
 - PWA HTTPS existente verificada hoy: 1 Playwright aprobado para login responsive, manifest/iconos/service worker y recarga offline. No valida sesión autenticada offline ni instalación física Safari.
 - e99ced7 contiene el cambio de persistencia. Netlify conserva el despliegue anterior; candidato nuevo no publicado. GitHub CLI no encontrada y no hay remoto configurado.
 - Pendiente de implementación/verificación técnica (no atribuirlo solo a permisos): desbloqueo local seguro, expiración/revalidación/revocación completas, recuperación por correo, respaldo recuperable y limpieza selectiva. La matriz remota completa corresponde al cierre del 10/11; no se repitió contra datos reales.
+
+## GitHub privado — 11/11/2026
+- Revisión previa: 7 commits y 185 blobs históricos; patrones de claves/tokens/JWT, archivos sensibles y comparación con credenciales locales conocidas. Sin secretos reales detectados; ejemplos demo y referencias env revisados. No es garantía absoluta de ausencia de secretos.
+- .env.local, .tools, credenciales QA, APK y firmas excluidos. .gitignore reforzado para firmas, respaldos y binarios en cualquier carpeta.
+- GitHub API confirmó Zetaalejandro/salbovina-movil privado y permiso de escritura; remoto vacío. Se conserva master y el historial completo, sin force push.
+- Sin cambios en Supabase, Netlify ni código de la aplicación; sin ejecutar pruebas de aplicación innecesarias.

@@ -25,3 +25,22 @@ android/local.properties
 .netlify/
 .taste-skill/
 android/**/build/
+
+# Secretos, firmas, respaldos y binarios distribuibles (cualquier carpeta)
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+keystore.properties
+credentials.json
+service-account*.json
+supabase-keys.json
+test-accounts.json
+*.dump
+*.sql.gz
+backups/
