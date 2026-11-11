@@ -52,3 +52,8 @@
 - 20 pruebas unitarias aprobadas. Candidato local; no publicado a producción por pendientes de validación de sesiones/revocación/respaldo.
 - Bloqueos y procedimiento físico en DELIVERY.md. No ejecutar suite QA remota sobre base con datos reales.
 
+- Cierre local: build web correcto; 4 recorridos Playwright demo aprobados; Android assembleDebug BUILD SUCCESSFUL. APK actual con firma debug válida (apksigner).
+- APK SHA256: A3EB28D3E6D2B269E2098A0DC68A83A5DA4AA2F2A51ECC596FB3999DFF676B01. Certificado SHA256: 976924772ed79f3f0b08a4723e2de0d7f95b4a01f770ccd8241045ed6d5bcea9. Guardar esta huella para comparar actualizaciones; no se verificó el certificado instalado en teléfonos.
+- PWA HTTPS existente verificada hoy: 1 Playwright aprobado para login responsive, manifest/iconos/service worker y recarga offline. No valida sesión autenticada offline ni instalación física Safari.
+- e99ced7 contiene el cambio de persistencia. Netlify conserva el despliegue anterior; candidato nuevo no publicado. GitHub CLI no encontrada y no hay remoto configurado.
+- Pendiente de implementación/verificación técnica (no atribuirlo solo a permisos): desbloqueo local seguro, expiración/revalidación/revocación completas, recuperación por correo, respaldo recuperable y limpieza selectiva. La matriz remota completa corresponde al cierre del 10/11; no se repitió contra datos reales.
