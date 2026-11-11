@@ -8,7 +8,7 @@ import './styles.css'
 import './v05.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>{cloudRequested&&!cloudConfigured?<main className="cloud-login"><section className="cloud-login-card"><h1>Configuración pendiente</h1><p>Completa la URL y la clave publicable de Supabase en .env.local. Para probar datos ficticios, selecciona VITE_APP_MODE=demo.</p></section></main>:cloudConfigured ? <CloudGate/> : <App/>}</React.StrictMode>,
+  <React.StrictMode>{import.meta.env.VITE_APP_MODE==='demo'&&!import.meta.env.PROD&&<div className="demo-environment-label">ENTORNO DE PRUEBAS</div>}{cloudRequested&&!cloudConfigured?<main className="cloud-login"><section className="cloud-login-card"><h1>Configuración pendiente</h1><p>Completa la URL y la clave publicable de Supabase en .env.local. Para probar datos ficticios, selecciona VITE_APP_MODE=demo.</p></section></main>:cloudConfigured ? <CloudGate/> : <App/>}</React.StrictMode>,
 )
 
 import './presentation/advanced.css'

@@ -63,3 +63,8 @@
 - .env.local, .tools, credenciales QA, APK y firmas excluidos. .gitignore reforzado para firmas, respaldos y binarios en cualquier carpeta.
 - GitHub API confirmó Zetaalejandro/salbovina-movil privado y permiso de escritura; remoto vacío. Se conserva master y el historial completo, sin force push.
 - Sin cambios en Supabase, Netlify ni código de la aplicación; sin ejecutar pruebas de aplicación innecesarias.
+
+## Indicador demo en develop — 11/11/2026
+- Añadido «ENTORNO DE PRUEBAS» solo cuando VITE_APP_MODE=demo y import.meta.env.PROD=false; oculto en conectado y builds de producción.
+- TypeScript y compilación demo de producción correctos; comprobación Edge focalizada aprobada en demo, conectado y producción, sin desbordamiento móvil a 390 px.
+- Sin cambios en autenticación, datos, Supabase ni configuración de Netlify. No se ejecutó despliegue manual.
