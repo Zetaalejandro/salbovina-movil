@@ -45,3 +45,10 @@
 - Refinamiento con skills documentado en DESIGN.md. Detector Impeccable sobre advanced.css sin hallazgos después de corregir borde; Taste GATE: ERROR por Chrome no disponible, no se declara aprobado.
 - Sin repetir auditoría de dependencias: no cambiaron desde la auditoría previa.
 - Consulta administrativa de la inspección offline sincronizada comprobada mediante Playwright con MFA en la URL pública.
+
+## Continuación 11/11/2026
+- Confirmado ab8c2fd y sin remoto Git. Inventario remoto agregado consultado; sin borrados ni modificaciones de cuentas reales.
+- Identidad offline conductor trasladada de sessionStorage a persistencia local, vinculada a la sesión de la misma cuenta y limitada a 12 h. Sin PIN/biometría; no afirmar cifrado.
+- 20 pruebas unitarias aprobadas. Candidato local; no publicado a producción por pendientes de validación de sesiones/revocación/respaldo.
+- Bloqueos y procedimiento físico en DELIVERY.md. No ejecutar suite QA remota sobre base con datos reales.
+

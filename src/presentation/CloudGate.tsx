@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound, TriangleAlert, LoaderCircle, ShieldCheck } from 'lucide-react'
 import App from './App'
+import {rememberOfflineIdentity,readOfflineIdentity,forgetOfflineIdentity} from '../infrastructure/offline-identity'
 import { getProfile, supabase, type CloudIdentity } from '../infrastructure/supabase-auth'
 
 export default function CloudGate() {
@@ -32,7 +33,7 @@ export default function CloudGate() {
     }
     const value={userId:p.user_id,email:p.email,role:p.role,displayName:p.display_name}
     setIdentity(value)
-    sessionStorage.setItem('salbovina-offline-identity',JSON.stringify({identity:value,until:Date.now()+12*60*60*1000}))
+    rememberOfflineIdentity(localStorage,value)
     }finally{authorizing.current=false}
   }
   async function verifyMfa(){if(!supabase||!mfa)return;setBusy(true);try{const {error}=await supabase.auth.mfa.challengeAndVerify({factorId:mfa.id,code});if(error)throw Error('Código no válido.');const {data}=await supabase.auth.getUser();pendingMfa.current=false;if(data.user)await authorize(await getProfile(data.user.id));setMfa(null)}catch(e){setError(e instanceof Error?e.message:'Error MFA.')}finally{setBusy(false)}}
@@ -40,7 +41,7 @@ export default function CloudGate() {
   async function changePassword(){if(!supabase)return;if(password.length<12){setError('Usa al menos 12 caracteres.');return}const {error}=await supabase.auth.updateUser({password});if(error)setError('No se pudo actualizar la contraseña.');else{setRecovery(false);setPassword('');await supabase.auth.signOut();setIdentity(null)}}
   useEffect(()=>{
     if(!supabase) return
-    if(!navigator.onLine){try{const cached=JSON.parse(sessionStorage.getItem('salbovina-offline-identity')||'null');if(cached?.until>Date.now()&&cached.identity.role==='conductor')setIdentity(cached.identity);else setError('Conecta a internet para validar tu sesión.')}catch{setError('Conecta a internet para iniciar sesión.')}setLoading(false);return}
+    if(!navigator.onLine){let active=true;void supabase.auth.getSession().then(({data})=>{if(!active)return;const cached=readOfflineIdentity(localStorage,data.session?.user.id);if(cached)setIdentity(cached);else setError('Conecta a internet para validar tu sesión.');setLoading(false)}).catch(()=>{if(active){setError('No se pudo recuperar la sesión local.');setLoading(false)}});return ()=>{active=false}}
     let live=true
     const client=supabase
     async function update(userId:string|null, _userEmail=''){
@@ -54,7 +55,7 @@ export default function CloudGate() {
     // No llamar funciones async directamente dentro del callback de Auth.
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
       if(event==='PASSWORD_RECOVERY'){setRecovery(true);setIdentity(null);setLoading(false)}
-      if(event==='SIGNED_OUT'){sessionStorage.removeItem('salbovina-offline-identity');setIdentity(null);setLoading(false)}
+      if(event==='SIGNED_OUT'){forgetOfflineIdentity(localStorage);setIdentity(null);setLoading(false)}
       if(event==='SIGNED_IN' && session?.user) window.setTimeout(()=>{void update(session.user.id,session.user.email??'')},0)
     })
     return ()=>{live=false;subscription.unsubscribe()}
@@ -74,7 +75,7 @@ export default function CloudGate() {
   if(recovery)return <div className="cloud-login"><section className="cloud-login-card"><h1>Nueva contraseña</h1><input aria-label="Nueva contraseña" className="text-input" type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/><p role="status">{error}</p><button className="primary-button" onClick={()=>void changePassword()}>Actualizar contraseña</button></section></div>
   if(mfa)return <div className="cloud-login"><section className="cloud-login-card"><h1>Verificación en dos pasos</h1>{mfa.qr&&<><p>Registra este QR en tu aplicación autenticadora.</p><img src={mfa.qr} alt="Código QR MFA"/></>}<input className="text-input" aria-label="Código MFA" inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><p role="alert">{error}</p><button disabled={busy} className="primary-button" onClick={()=>void verifyMfa()}>Verificar</button></section></div>
   if(loading)return <div className="cloud-loading"><LoaderCircle className="spin" size={34}/><b>Conectando a SALBOVINA...</b></div>
-  if(identity)return <App key={identity.userId} cloud={identity} onCloudLogout={()=>{sessionStorage.removeItem('salbovina-offline-identity');setIdentity(null);void supabase?.auth.signOut()}}/>
+  if(identity)return <App key={identity.userId} cloud={identity} onCloudLogout={()=>{forgetOfflineIdentity(localStorage);setIdentity(null);void supabase?.auth.signOut()}}/>
   return <div className="cloud-login"><section className="cloud-login-card">
     <img className="cloud-login-logo" src="/logos/salbovina-simbolo.png" alt="SALBOVINA"/>
     <div className="cloud-login-brand">SALBOVINA <span>MÓVIL · PESV</span></div>
