@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound, TriangleAlert, LoaderCircle, ShieldCheck } from 'lucide-react'
 import App from './App'
 import {rememberOfflineIdentity,readOfflineIdentity,forgetOfflineIdentity} from '../infrastructure/offline-identity'
-import { getProfile, supabase, type CloudIdentity } from '../infrastructure/supabase-auth'
+import { getProfile, supabase, authStorageKey, type CloudIdentity } from '../infrastructure/supabase-auth'
 
 export default function CloudGate() {
   const [identity,setIdentity]=useState<CloudIdentity|null>(null)
@@ -17,8 +17,10 @@ export default function CloudGate() {
   const [code,setCode]=useState('')
   const authorizing=useRef(false)
   const pendingMfa=useRef(false)
+  const recovering=useRef(false)
+  const locallyLocked=useRef(false)
   async function authorize(p:Awaited<ReturnType<typeof getProfile>>){
-    if(!supabase||authorizing.current||pendingMfa.current)return
+    if(!supabase||authorizing.current||pendingMfa.current||recovering.current||locallyLocked.current)return
     authorizing.current=true
     try{
     if(p.role!=='conductor'){
@@ -32,37 +34,85 @@ export default function CloudGate() {
       }
     }
     const value={userId:p.user_id,email:p.email,role:p.role,displayName:p.display_name}
+    if(recovering.current||locallyLocked.current)return
     setIdentity(value)
     rememberOfflineIdentity(localStorage,value)
     }finally{authorizing.current=false}
   }
   async function verifyMfa(){if(!supabase||!mfa)return;setBusy(true);try{const {error}=await supabase.auth.mfa.challengeAndVerify({factorId:mfa.id,code});if(error)throw Error('Código no válido.');const {data}=await supabase.auth.getUser();pendingMfa.current=false;if(data.user)await authorize(await getProfile(data.user.id));setMfa(null)}catch(e){setError(e instanceof Error?e.message:'Error MFA.')}finally{setBusy(false)}}
   async function recover(){if(!supabase||!email){setError('Escribe primero tu correo.');return}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});setError(error?'No se pudo solicitar la recuperación.':'Si existe una cuenta habilitada, recibirás instrucciones por correo.')}
-  async function changePassword(){if(!supabase)return;if(password.length<12){setError('Usa al menos 12 caracteres.');return}const {error}=await supabase.auth.updateUser({password});if(error)setError('No se pudo actualizar la contraseña.');else{setRecovery(false);setPassword('');await supabase.auth.signOut();setIdentity(null)}}
+  async function changePassword(){
+    if(!supabase||busy)return
+    if(password.length<12){setError('Usa al menos 12 caracteres.');return}
+    setBusy(true)
+    try{
+      const {error}=await supabase.auth.updateUser({password});if(error)throw Error('No se pudo actualizar la contraseña. Vuelve a solicitar un enlace si venció.')
+      setPassword('');forgetOfflineIdentity(localStorage)
+      const result=await supabase.auth.signOut({scope:'global'})
+      if(result.error)throw Error('Contraseña actualizada, pero no se confirmó el cierre de todas las sesiones. Reintenta el cierre con conexión.')
+      recovering.current=false;setRecovery(false);setIdentity(null);setError('Contraseña actualizada. Inicia sesión nuevamente.')
+    }catch(e){setError(e instanceof Error?e.message:'No se pudo completar la recuperación.')}finally{setBusy(false)}
+  }
+  async function logout(){
+    if(!supabase)return
+    locallyLocked.current=true;forgetOfflineIdentity(localStorage);setIdentity(null)
+    const {error}=await supabase.auth.signOut({scope:'local'})
+    if(error)setError('Acceso local bloqueado. No se confirmó la revocación remota; vuelve a conectar para cerrar las sesiones.')
+  }
+  async function revokeOthers(){
+    if(!supabase)return
+    if(!navigator.onLine)throw Error('Conecta a internet para revocar otros dispositivos.')
+    const {error}=await supabase.auth.signOut({scope:'others'})
+    if(error)throw Error('No se pudo confirmar la revocación. Inténtalo de nuevo con conexión.')
+  }
   useEffect(()=>{
-    if(!supabase) return
-    if(!navigator.onLine){let active=true;void supabase.auth.getSession().then(({data})=>{if(!active)return;const cached=readOfflineIdentity(localStorage,data.session?.user.id);if(cached)setIdentity(cached);else setError('Conecta a internet para validar tu sesión.');setLoading(false)}).catch(()=>{if(active){setError('No se pudo recuperar la sesión local.');setLoading(false)}});return ()=>{active=false}}
-    let live=true
+    if(!supabase)return
     const client=supabase
-    async function update(userId:string|null, _userEmail=''){
-      if(!userId){if(live){setIdentity(null);setLoading(false)}return}
-      try {
-        const p=await getProfile(userId)
-        if(live){await authorize(p);setError('');setLoading(false)}
-      }catch{if(live){setIdentity(null);setError('No se pudo validar la cuenta. Revisa la conexión o contacta a administración.');setLoading(false)}}
+    let live=true,checking=false
+    let subscription:{unsubscribe:()=>void}|undefined
+    function restoreOffline(){
+      try{
+        // Lectura local sin intentar renovar un token vencido sin red. Nunca autoriza peticiones remotas.
+        const session=JSON.parse(localStorage.getItem(authStorageKey)||'null')
+        const cached=readOfflineIdentity(localStorage,session?.user?.id)
+        setIdentity(cached)
+        if(!cached)setError('Conecta a internet para validar tu sesión. Los registros pendientes se conservan.')
+      }catch{setIdentity(null);setError('No se pudo recuperar la autorización local.')}
+      setLoading(false)
     }
-    void client.auth.getUser().then(({data,error})=>{if(error && live)setLoading(false);void update(data.user?.id??null,data.user?.email??'')})
-    // No llamar funciones async directamente dentro del callback de Auth.
-    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
-      if(event==='PASSWORD_RECOVERY'){setRecovery(true);setIdentity(null);setLoading(false)}
-      if(event==='SIGNED_OUT'){forgetOfflineIdentity(localStorage);setIdentity(null);setLoading(false)}
-      if(event==='SIGNED_IN' && session?.user) window.setTimeout(()=>{void update(session.user.id,session.user.email??'')},0)
-    })
-    return ()=>{live=false;subscription.unsubscribe()}
+    async function validate(){
+      if(!live||checking||recovering.current||locallyLocked.current)return
+      if(!navigator.onLine){client.auth.stopAutoRefresh();subscription?.unsubscribe();subscription=undefined;restoreOffline();return}
+      subscribe();client.auth.startAutoRefresh()
+      checking=true
+      try{
+        const {data,error}=await client.auth.getUser()
+        if(!live||recovering.current)return
+        if(error||!data.user){if(!error||error.status===401||error.status===403){forgetOfflineIdentity(localStorage);locallyLocked.current=true}setIdentity(null);setLoading(false);if(error)setError('No se pudo revalidar la sesión. Los datos locales se conservan.');return}
+        const profile=await getProfile(data.user.id)
+        if(live&&!recovering.current){await authorize(profile);setError('')}
+      }catch{if(live){setIdentity(null);setError('No se pudo revalidar la cuenta. Los pendientes se conservan.')}}
+      finally{checking=false;if(live)setLoading(false)}
+    }
+    function subscribe(){if(subscription||!navigator.onLine)return
+    subscription=client.auth.onAuthStateChange((event)=>{
+      if(event==='PASSWORD_RECOVERY'){recovering.current=true;setRecovery(true);setPassword('');setMfa(null);pendingMfa.current=false;setIdentity(null);setLoading(false)}
+      if(event==='SIGNED_OUT'){locallyLocked.current=true;forgetOfflineIdentity(localStorage);setIdentity(null);setMfa(null);pendingMfa.current=false;setLoading(false)}
+      if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')window.setTimeout(()=>{void validate()},0)
+    }).data.subscription
+    }
+    subscribe()
+    const resume=()=>{void validate()}
+    const visible=()=>{if(document.visibilityState==='visible')resume()}
+    window.addEventListener('online',resume);window.addEventListener('offline',resume)
+    document.addEventListener('visibilitychange',visible)
+    const timer=window.setInterval(resume,60000)
+    void validate()
+    return ()=>{live=false;subscription?.unsubscribe();clearInterval(timer);window.removeEventListener('online',resume);window.removeEventListener('offline',resume);document.removeEventListener('visibilitychange',visible)}
   },[])
   async function submit(event:FormEvent){
     event.preventDefault();if(!supabase)return
-    setBusy(true);setError('')
+    setBusy(true);setError('');locallyLocked.current=false
     try {
       const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
       if(error)throw Error('Correo o contraseña incorrectos, o cuenta no habilitada.')
@@ -72,10 +122,10 @@ export default function CloudGate() {
     }catch(e){setError(e instanceof Error?e.message:'No se pudo iniciar sesión.')}
     finally{setBusy(false)}
   }
-  if(recovery)return <div className="cloud-login"><section className="cloud-login-card"><h1>Nueva contraseña</h1><input aria-label="Nueva contraseña" className="text-input" type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/><p role="status">{error}</p><button className="primary-button" onClick={()=>void changePassword()}>Actualizar contraseña</button></section></div>
+  if(recovery)return <div className="cloud-login"><section className="cloud-login-card"><h1>Nueva contraseña</h1><input aria-label="Nueva contraseña" className="text-input" type="password" autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/><p role="status">{error}</p><button disabled={busy} className="primary-button" onClick={()=>void changePassword()}>Actualizar contraseña</button></section></div>
   if(mfa)return <div className="cloud-login"><section className="cloud-login-card"><h1>Verificación en dos pasos</h1>{mfa.qr&&<><p>Registra este QR en tu aplicación autenticadora.</p><img src={mfa.qr} alt="Código QR MFA"/></>}<input className="text-input" aria-label="Código MFA" inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><p role="alert">{error}</p><button disabled={busy} className="primary-button" onClick={()=>void verifyMfa()}>Verificar</button></section></div>
   if(loading)return <div className="cloud-loading"><LoaderCircle className="spin" size={34}/><b>Conectando a SALBOVINA...</b></div>
-  if(identity)return <App key={identity.userId} cloud={identity} onCloudLogout={()=>{forgetOfflineIdentity(localStorage);setIdentity(null);void supabase?.auth.signOut()}}/>
+  if(identity)return <App key={identity.userId} cloud={identity} onCloudLogout={()=>{void logout()}} onRevokeOthers={revokeOthers}/>
   return <div className="cloud-login"><section className="cloud-login-card">
     <img className="cloud-login-logo" src="/logos/salbovina-simbolo.png" alt="SALBOVINA"/>
     <div className="cloud-login-brand">SALBOVINA <span>MÓVIL · PESV</span></div>

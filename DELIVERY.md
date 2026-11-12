@@ -9,3 +9,7 @@ Estado: BLOQUEADO para autorización empresarial.
 - Rollback web: seleccionar despliegue anterior en Netlify; no purgar IndexedDB. Antes de actualizar, registrar número de operaciones pendientes, actualizar, comprobar mismo número y sincronizar.
 - Prueba física obligatoria: autenticar conductor, descargar datos, modo avión, crear inspección/novedad/mantenimiento con foto, cerrar app, reabrir, comprobar cola, recuperar señal y consultar desde cuenta administrativa en iPhone. Repetir después de actualizar APK/PWA sin desinstalar.
 - Recuperación real por correo, revocación de dispositivo, respaldo/restauración y teléfonos físicos siguen pendientes.
+
+## Actualización candidata 0.6.1-rc1
+La revalidación de sesiones, recuperación y acción de revocación tienen pruebas locales con Auth simulado; no sustituyen correo/servidor real. APK debug recompilada con versionCode 7 y certificado idéntico al anterior; nunca desinstalar para actualizar si hay datos pendientes. Instalación física y clave release siguen pendientes. Ver PROGRESS.md para hashes/pruebas y BACKUP_RESTORE.md para restauración y limpieza (sin autorización de borrado).
+No integrar master ni publicar conectado hasta comprobar respaldo restaurado, pruebas físicas y autorizaciones. La información anterior de este documento queda complementada por este estado más reciente.

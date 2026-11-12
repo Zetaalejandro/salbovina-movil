@@ -117,7 +117,7 @@ const adminNav: NavItem[] = [
   { key: 'pesv', label: 'Gestión PESV', icon: ShieldCheck },
 ]
 
-export default function App({cloud,onCloudLogout}: {cloud?:CloudIdentity,onCloudLogout?:()=>void} = {}) {
+export default function App({cloud,onCloudLogout,onRevokeOthers}: {cloud?:CloudIdentity,onCloudLogout?:()=>void,onRevokeOthers?:()=>Promise<void>} = {}) {
   const [role, setRole] = useState<Role | null>(cloud?.role??null)
   const [page, setPage] = useState('inicio')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -206,7 +206,7 @@ export default function App({cloud,onCloudLogout}: {cloud?:CloudIdentity,onCloud
       <div className="sidebar-workspace"><span className="workspace-label">ESPACIO DE TRABAJO</span><div className="workspace-profile"><span className="avatar-small">{isDriver ? (activeDriver?.name?.slice(0,1).toUpperCase()??'C') : 'A'}</span><div><strong>{isDriver ? (activeDriver?.name ?? 'Conductor') : (cloud?.displayName||'Administración')}</strong><small>{isDriver ? 'Mi espacio' : 'Panel empresarial'}</small></div></div></div>
       <div className="sidebar-nav-label">MENÚ PRINCIPAL</div>
       <nav className="sidebar-nav" aria-label="Navegación principal">{nav.map(item=><button key={item.key} className={`sidebar-link ${page===item.key?'active':''}`} onClick={()=>navigate(item.key)}><item.icon size={19} strokeWidth={2}/><span>{item.label}</span>{page===item.key && <span className="active-dot"/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="sidebar-support"><ShieldCheck size={18}/><div><strong>Seguridad vial</strong><span>Tu compromiso hace la diferencia.</span></div></div><button className="logout-btn" onClick={()=>{setMenuOpen(false);if(cloud){onCloudLogout?.()}else{setRole(null);setPage('inicio')}}}><LogOut size={18}/> Cerrar sesión</button></div>
+      <div className="sidebar-bottom"><div className="sidebar-support"><ShieldCheck size={18}/><div><strong>Seguridad vial</strong><span>Tu compromiso hace la diferencia.</span></div></div>{cloud&&onRevokeOthers&&<button className="logout-btn" onClick={()=>{if(window.confirm('¿Cerrar las sesiones de tu cuenta en los otros dispositivos? Los pendientes locales se conservarán.'))void onRevokeOthers().then(()=>window.alert('Revocación confirmada. Los tokens ya emitidos pueden durar hasta su vencimiento; el acceso offline caduca como máximo en 12 horas.')).catch(e=>setCloudError(e.message))}}>Cerrar otros dispositivos</button>}<button className="logout-btn" onClick={()=>{setMenuOpen(false);if(cloud){onCloudLogout?.()}else{setRole(null);setPage('inicio')}}}><LogOut size={18}/> Cerrar sesión</button></div>
     </aside>
     <div className="main-area">
       <header className="topbar"><div className="topbar-left"><button className="menu-toggle" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú"><Menu size={22}/></button><div className="breadcrumb"><span>Mi espacio</span><ChevronRight size={15}/><strong>{currentLabel}</strong></div></div><div className="topbar-right"><div className="topbar-company"><img src="/logos/la-especial-logo.png" alt="Sales Mineralizadas La Especial S.A.S." /></div>{cloud ? <Tag tone="success"><CheckCircle2 size={13}/> Cuenta individual</Tag> : <Tag tone="warning"><CloudOff size={13}/> Demo local</Tag>}<div className="header-avatar">{isDriver?'C':'A'}</div></div></header>

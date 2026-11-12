@@ -43,7 +43,7 @@ export class IndexedRepository implements LocalRepository, DraftRepository {
   async acknowledge(op:Operation,record:Envelope){const tx=(await this.db).transaction(['records','outbox'],'readwrite');const current=await tx.objectStore('outbox').get(key(op));if(current?.operationId===op.operationId){await tx.objectStore('records').put(record,key(record));await tx.objectStore('outbox').delete(key(op))}await tx.done}
   async merge(records:Envelope[],prune=false) {
     const tx=(await this.db).transaction(['records','outbox'],'readwrite')
-    for(const r of records)if(!await tx.objectStore('outbox').get(key(r)))await tx.objectStore('records').put(r,key(r))
+    for(const r of records){const current=await tx.objectStore('records').get(key(r));if(!await tx.objectStore('outbox').get(key(r))&&(!current||r.revision>=current.revision))await tx.objectStore('records').put(r,key(r))}
     if(prune){const visible=new Set(records.map(key));for(const k of await tx.objectStore('records').getAllKeys())if(!visible.has(k)&&!await tx.objectStore('outbox').get(k))await tx.objectStore('records').delete(k)}
     await tx.done
   }

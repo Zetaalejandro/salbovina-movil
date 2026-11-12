@@ -24,3 +24,14 @@ describe('Operación local y sincronización',()=>{
  it('un fallo de escritura no deja una operación parcial',async()=>{const repo=new IndexedRepository(crypto.randomUUID());const invalid={...vehicle,uncloneable:()=>{}};await expect(repo.save({kind:'vehicles',id:vehicle.id,payload:invalid,revision:0},true)).rejects.toThrow();expect((await repo.snapshot()).vehicles).toHaveLength(0);expect(await repo.operations()).toHaveLength(0)})
  it('recupera borradores sin enviarlos y detecta ediciones simultáneas',async()=>{const scope=crypto.randomUUID(),repo=new IndexedRepository(scope);expect(await repo.writeDraft('inspection', {km:'101'},0)).toBe(1);const reopened=new IndexedRepository(scope);expect(await reopened.readDraft('inspection')).toEqual({version:1,value:{km:'101'}});await expect(repo.writeDraft('inspection',{km:'102'},0)).rejects.toThrow();await repo.clearDraft('inspection',0);expect(await repo.readDraft('inspection')).toBeDefined();await repo.clearDraft('inspection',1);expect(await repo.readDraft('inspection')).toBeUndefined();expect(await repo.operations()).toHaveLength(0)})
 })
+
+it('no retrocede una revisión si otra pestaña terminó una sincronización más reciente',async()=>{
+ const repo=await setup();await repo.merge([{kind:'vehicles',id:vehicle.id,payload:{...vehicle,km:300},revision:3}]);
+ await repo.merge([{kind:'vehicles',id:vehicle.id,payload:{...vehicle,km:200},revision:2}]);
+ expect((await repo.snapshot()).vehicles[0]).toMatchObject({km:300,revision:3});
+})
+it('conserva pendientes cuando falla la descarga después de un error de envío',async()=>{
+ const repo=await setup();await new FleetService(repo,'conductor',true,'test-user').save('inspections',inspection());
+ await expect(new SyncService(repo,{push:async()=>{throw Error('offline')},pull:async()=>{throw Error('offline')}}).run()).rejects.toThrow();
+ expect(await repo.operations()).toHaveLength(1);expect((await repo.snapshot()).inspections).toHaveLength(1);
+})

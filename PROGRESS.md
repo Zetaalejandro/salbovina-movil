@@ -68,3 +68,14 @@
 - Añadido «ENTORNO DE PRUEBAS» solo cuando VITE_APP_MODE=demo y import.meta.env.PROD=false; oculto en conectado y builds de producción.
 - TypeScript y compilación demo de producción correctos; comprobación Edge focalizada aprobada en demo, conectado y producción, sin desbordamiento móvil a 390 px.
 - Sin cambios en autenticación, datos, Supabase ni configuración de Netlify. No se ejecutó despliegue manual.
+
+## Candidata conectada 0.6.1-rc1 — develop (11/11/2026)
+- Conservada la aplicación avanzada y Supabase. Apertura offline usa autorización local acotada sin renovación SDK ni suscripción inicial que fuerce red; revalida al reconectar/volver al primer plano y cada minuto. Revocación detectada invalida autorización offline; no se concede autoridad remota desde el caché.
+- Recuperación protegida frente a validación inicial concurrente; se limpia contraseña previa, comprueban errores y solicita cierre global tras cambio. Cierre normal explícitamente local; acción «Cerrar otros dispositivos» comprueba resultado remoto. No se eliminan IndexedDB, borradores ni operaciones pendientes.
+- Merge local evita retroceder revisiones por descargas atrasadas. Prueba adicional conserva cola y registros ante fallos de envío+descarga.
+- Verificado: 22 Vitest (incluye RLS/MFA SQL local), 5 Playwright de sesiones con servidor Auth simulado (NO correo ni revocación remota real), 1 prueba Node del verificador de respaldos, TypeScript y build web/Android correctos.
+- APK debug 0.6.1-rc1, versionCode 7, com.salbovina.movil: android/app/build/outputs/apk/debug/app-debug.apk. SHA256 14C90A555023545E0BF72C0520967D06C1CB4196A3D9127F5B6B2A9D8985A7E2. apksigner válido y mismo certificado anterior 976924772ed79f3f0b08a4723e2de0d7f95b4a01f770ccd8241045ed6d5bcea9; compatibilidad física pendiente.
+- BACKUP_RESTORE.md y scripts/backup-integrity.mjs preparados. Detectan ausencia/corrupción; NO hay dump remoto completo ni restauración comprobada. Faltan acceso administrativo PostgreSQL seguro, herramientas nativas y destino aislado autorizado. No se borró nada.
+- Bloqueos: correo real, revocación real entre dispositivos, teléfonos físicos, PIN/biometría/almacenamiento protegido, respaldo restaurado y firma release. Autorización offline sigue siendo caché de 12 h, no cifrado ni revocación instantánea. Tokens remotos emitidos pueden seguir válidos hasta expirar.
+- Integración a master solo después de cerrar esos bloqueos, revisar diff y obtener autorización; no se ejecutó merge ni despliegue manual. Publicar código seguro únicamente en develop; no modificar configuración Netlify ni demo/staging.
+- Pruebas reproducibles: npm test; npx playwright test --config playwright.session.config.ts; node --test tests/backup.test.mjs; npm run android:debug.
