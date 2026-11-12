@@ -13,3 +13,6 @@ Estado: BLOQUEADO para autorización empresarial.
 ## Actualización candidata 0.6.1-rc1
 La revalidación de sesiones, recuperación y acción de revocación tienen pruebas locales con Auth simulado; no sustituyen correo/servidor real. APK debug recompilada con versionCode 7 y certificado idéntico al anterior; nunca desinstalar para actualizar si hay datos pendientes. Instalación física y clave release siguen pendientes. Ver PROGRESS.md para hashes/pruebas y BACKUP_RESTORE.md para restauración y limpieza (sin autorización de borrado).
 No integrar master ni publicar conectado hasta comprobar respaldo restaurado, pruebas físicas y autorizaciones. La información anterior de este documento queda complementada por este estado más reciente.
+
+## Respaldo comprobado parcialmente — 12/11/2026
+Base y archivos capturados; datos de 45 tablas, políticas/funciones y 10 objetos restaurados/verificados localmente. No se ha completado la réplica de plataforma: Vault y HTTP Auth/Storage/configuración privada pendientes. Inventario QA privado preparado sin borrados; dos candidatos se vinculan a datos reales. Ver PROGRESS.md y BACKUP_RESTORE.md. Estado empresarial continúa bloqueado por estas limitaciones y pruebas físicas/firma release.
