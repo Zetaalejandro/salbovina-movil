@@ -79,3 +79,11 @@
 - Bloqueos: correo real, revocación real entre dispositivos, teléfonos físicos, PIN/biometría/almacenamiento protegido, respaldo restaurado y firma release. Autorización offline sigue siendo caché de 12 h, no cifrado ni revocación instantánea. Tokens remotos emitidos pueden seguir válidos hasta expirar.
 - Integración a master solo después de cerrar esos bloqueos, revisar diff y obtener autorización; no se ejecutó merge ni despliegue manual. Publicar código seguro únicamente en develop; no modificar configuración Netlify ni demo/staging.
 - Pruebas reproducibles: npm test; npx playwright test --config playwright.session.config.ts; node --test tests/backup.test.mjs; npm run android:debug.
+
+## Verificación previa a restablecer PostgreSQL — 12/11/2026
+- Herramientas oficiales PostgreSQL 17.12 preparadas en .tools/postgresql17/pgsql/bin; pg_dump --version verificado. Servidor Supabase 17.11. No se cambió ninguna contraseña ni se ejecutó restauración.
+- Código web/Android usa supabase-js vía HTTPS con clave publicable; .env.local solo contiene VITE_APP_MODE, VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY. No DATABASE_URL/DIRECT_URL.
+- Consulta Netlify solo lectura: sin variables en contexto production de salbovina-movil-dev; staging solo VITE_APP_MODE. No Edge Functions en Supabase. pg_stat_activity no mostró clientes externos identificables (instantánea, no prueba de ausencia de tareas desconectadas).
+- CLI enlazada al pooler de sesión con usuario postgres; su URL local no guarda contraseña. Un restablecimiento requiere actualizar PGPASSFILE y cualquier contraseña almacenada por la CLI u otras herramientas externas. No cambiar claves API ni contraseñas de usuarios Auth.
+- Contraseña original no localizada por el usuario: respaldo íntegro/restauración pendientes. Cualquier restablecimiento necesita decisión humana; no se ejecutó. Referencia oficial: https://supabase.com/kb/troubleshooting/how-do-i-reset-my-supabase-database-password-oTs5sB
+- APK recompilada nuevamente con éxito y huella/certificado idénticos al cierre anterior. No se repitieron las 22 pruebas. Limpieza QA sigue sin autorización ni ejecución.

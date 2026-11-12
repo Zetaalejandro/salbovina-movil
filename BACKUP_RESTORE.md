@@ -2,7 +2,7 @@
 Estado: procedimiento preparado; NO existe aún un respaldo completo restaurado y comprobado. Prohibido borrar QA.
 
 ## Captura (operador con acceso seguro a PostgreSQL)
-Usar herramientas oficiales PostgreSQL de la misma versión principal del servidor. Configurar PGSERVICE/PGPASSFILE mediante gestor seguro fuera de Git; nunca poner contraseñas en argumentos, documentos o chat. Este equipo no tiene pg_dump/psql disponibles; falta además la conexión administrativa autorizada y un destino aislado para restauración. Coordinar una ventana sin escrituras para consistencia entre BD y Storage.
+Usar herramientas oficiales PostgreSQL de la misma versión principal del servidor. Configurar PGSERVICE/PGPASSFILE mediante gestor seguro fuera de Git; nunca poner contraseñas en argumentos, documentos o chat. Herramientas oficiales PostgreSQL 17.12 disponibles en .tools/postgresql17/pgsql/bin desde el 12/11/2026. Destino local aislado autorizado; falta la contraseña administrativa PostgreSQL, que el usuario no tiene localizada. No restablecerla sin decisión humana. Coordinar una ventana sin escrituras para consistencia entre BD y Storage.
 
 1. Crear backups/<fecha> (ignorado por Git), en volumen cifrado y con acceso restringido.
 2. Ejecutar pg_dump --format=custom --file=backups/<fecha>/database.dump usando PGSERVICE del origen; incluir todos los esquemas de la aplicación, auth y storage. Ejecutar pg_dumpall --roles-only --file=backups/<fecha>/roles.sql con el mismo origen. Si faltan permisos, detener; no asumir respaldo completo.
@@ -22,3 +22,4 @@ Verificar conteos, IDs y hashes de cada tabla, recibos, auditoría y archivos; a
 - Preparar lista cerrada de UUID para aprobación humana. No se incluye ningún DELETE/TRUNCATE ni script automático de limpieza.
 
 Fuentes oficiales: https://supabase.com/docs/guides/platform/backups y https://supabase.com/docs/guides/platform/migrating-within-supabase/dashboard-restore
+
