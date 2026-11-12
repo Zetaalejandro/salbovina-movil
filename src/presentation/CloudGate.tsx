@@ -81,17 +81,18 @@ export default function CloudGate() {
       setLoading(false)
     }
     async function validate(){
-      if(!live||checking||recovering.current||locallyLocked.current)return
+      if(!live||recovering.current||locallyLocked.current)return
       if(!navigator.onLine){client.auth.stopAutoRefresh();subscription?.unsubscribe();subscription=undefined;restoreOffline();return}
+      if(checking)return
       subscribe();client.auth.startAutoRefresh()
       checking=true
       try{
         const {data,error}=await client.auth.getUser()
         if(!live||recovering.current)return
-        if(error||!data.user){if(!error||error.status===401||error.status===403){forgetOfflineIdentity(localStorage);locallyLocked.current=true}setIdentity(null);setLoading(false);if(error)setError('No se pudo revalidar la sesión. Los datos locales se conservan.');return}
+        if(error||!data.user){if(error&&(error.name==='AuthRetryableFetchError'||!navigator.onLine)){restoreOffline();return}if(!error||error.status===401||error.status===403){forgetOfflineIdentity(localStorage);locallyLocked.current=true}setIdentity(null);setLoading(false);if(error)setError('No se pudo revalidar la sesión. Los datos locales se conservan.');return}
         const profile=await getProfile(data.user.id)
         if(live&&!recovering.current){await authorize(profile);setError('')}
-      }catch{if(live){setIdentity(null);setError('No se pudo revalidar la cuenta. Los pendientes se conservan.')}}
+      }catch{if(live){if(!navigator.onLine)restoreOffline();else{setIdentity(null);setError('No se pudo revalidar la cuenta. Los pendientes se conservan.')}}}
       finally{checking=false;if(live)setLoading(false)}
     }
     function subscribe(){if(subscription||!navigator.onLine)return

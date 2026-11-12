@@ -55,3 +55,27 @@ test('no anuncia revocación si falla el servidor',async({page})=>{
  await expect(page.getByText('No se pudo confirmar la revocación. Inténtalo de nuevo con conexión.')).toBeVisible()
 })
 
+test('login online, desconexión durante validación y reapertura offline sin precargar identidad',async({browser})=>{
+ const context=await browser.newContext();let disconnected=false
+ await context.route('https://session-test.supabase.co/**',async route=>{
+  if(disconnected)return route.abort('internetdisconnected')
+  const url=route.request().url()
+  if(url.includes('/token'))return route.fulfill({json:{...session,expires_in:3600}})
+  if(url.includes('/user'))return route.fulfill({json:user})
+  if(url.includes('/profiles'))return route.fulfill({json:profile})
+  return route.fulfill({json:[]})
+ })
+ const page=await context.newPage();await page.goto('http://127.0.0.1:4185')
+ await page.getByLabel('Correo institucional').fill(user.email);await page.getByLabel('Contraseña',{exact:true}).fill('fictional-password-2026');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
+ disconnected=true
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});dispatchEvent(new Event('offline'))})
+ await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
+ const storageState=await context.storageState();await context.close()
+ const reopened=await browser.newContext({storageState})
+ await reopened.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}))
+ await reopened.route('https://session-test.supabase.co/**',route=>route.abort('internetdisconnected'))
+ const fresh=await reopened.newPage();await fresh.goto('http://127.0.0.1:4185')
+ await expect(fresh.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
+ await reopened.close()
+})

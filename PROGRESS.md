@@ -105,3 +105,9 @@
 - WSL/Docker/Podman no disponibles. Intento oficial de WSL falló sin instalar; instrucción posterior indica no continuar instalaciones. Réplica HTTP local sigue pendiente; no repetir restauración SQL.
 - APK inspeccionada sin reconstruir: com.salbovina.movil, 0.6.1-rc1, versionCode 7, archivo del 11/11/2026 11:27 hora local; SHA256 y certificado idénticos al cierre previo. Es debug, no release empresarial.
 - No cambios de aplicación ni producción. Pendientes: prueba de correo real y teléfonos; clave release/custodia; copia externa; aprobación exacta para cualquier limpieza o despliegue. No se repitieron las 22 pruebas.
+
+## Android offline versionCode 8 — 12/11/2026
+- Corregida validación de sesión: el evento offline se atiende aunque exista consulta en curso; errores de transporte Auth restauran autorización local vigente en lugar de enviar al login. Rechazos definitivos 401/403 y vencimiento local mantienen el bloqueo.
+- 6 Playwright de sesión aprobados, incluido login desde formulario sin identidad precargada, desconexión del servidor ficticio, cierre del contexto y reapertura con almacenamiento persistido. No equivale a prueba física Android.
+- Build conectado VITE_APP_MODE=connected y assembleDebug correctos. APK com.salbovina.movil, 0.6.1-rc2, versionCode 8; fecha local 12/11/2026 12:18:21. SHA256 D6A3A2DD0E651D274E0FA52F2B2BE2EE5AD0FCFD26080177F2E000B758B5EC3B.
+- apksigner válido; certificado SHA256 976924772ed79f3f0b08a4723e2de0d7f95b4a01f770ccd8241045ed6d5bcea9 idéntico a v7. Compatible para actualización sobre la APK anterior indicada sin desinstalar; instalación real pendiente. No cambios remotos ni despliegue.
