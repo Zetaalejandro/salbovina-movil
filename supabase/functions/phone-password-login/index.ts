@@ -4,7 +4,6 @@ const url = Deno.env.get('SUPABASE_URL')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
 const admin = createClient(url, serviceKey, {auth:{persistSession:false,autoRefreshToken:false}})
-const passwordAuth = createClient(url, anonKey, {auth:{persistSession:false,autoRefreshToken:false}})
 
 const trustedOrigins = new Set([
  'https://salbovina-movil-dev.netlify.app',
@@ -68,6 +67,7 @@ Deno.serve(async(req:Request)=>{
   const email=lookup?.user?.email
   if(userError||!email)return json(401,{error:'Número o contraseña incorrectos.'},origin)
 
+  const passwordAuth = createClient(url, anonKey, {auth:{persistSession:false,autoRefreshToken:false}})
   const {data:login,error:loginError}=await passwordAuth.auth.signInWithPassword({email,password})
   if(loginError||!login.session||login.user?.id!==alias.user_id){
    return json(401,{error:'Número o contraseña incorrectos.'},origin)
