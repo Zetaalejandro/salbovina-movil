@@ -120,10 +120,20 @@ export default function CloudGate() {
     try {
       const login=parseLoginIdentifier(identifier)
       if(!login)throw Error('Ingresa un correo válido o un celular colombiano de 10 dígitos.')
-      const {data,error}=await supabase.auth.signInWithPassword({...login,password})
-      if(error)throw Error('Correo/celular o contraseña incorrectos, o cuenta no habilitada.')
-      if(!data.user)throw Error('No fue posible identificar al usuario.')
-      const p=await getProfile(data.user.id)
+      let userId:string|undefined
+      if('email' in login){
+        const {data,error}=await supabase.auth.signInWithPassword({email:login.email,password})
+        if(error||!data.user)throw Error('Correo/celular o contraseña incorrectos, o cuenta no habilitada.')
+        userId=data.user.id
+      }else{
+        const {data,error}=await supabase.functions.invoke('phone-password-login',{body:{phone:login.phone,password}})
+        if(error||typeof data?.access_token!=='string'||typeof data?.refresh_token!=='string')
+          throw Error('No fue posible iniciar sesión con este celular. Comprueba el número y la contraseña.')
+        const {data:session,error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token})
+        if(sessionError||!session.user)throw Error('No fue posible validar la sesión del usuario.')
+        userId=session.user.id
+      }
+      const p=await getProfile(userId)
       await authorize(p)
     }catch(e){setError(e instanceof Error?e.message:'No se pudo iniciar sesión.')}
     finally{setBusy(false)}
