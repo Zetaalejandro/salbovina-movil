@@ -115,3 +115,9 @@
 ## Candidato web preparado — 13/11/2026
 - Aplicación dcdde2f intacta. Build conectado y login real (sin demo) verificados localmente en Edge; claves privadas no detectadas en el bundle. Se conservaron las seis pruebas críticas aprobadas sin repetirlas.
 - Netlify consultado solo lectura: deploy vigente 6af37cbe0f1db244b1ee3b34. Procedimiento exacto y rollback en WEB_RELEASE.md. Publicación pendiente de autorización; staging y base sin cambios.
+
+## Publicación autorizada — 13/11/2026
+- Publicada candidata conectada dcdde2f en salbovina-movil-dev.netlify.app, deploy 6af7189aa652a177e23d9a48 (ready). persistSession:true conservado.
+- HTTPS, pantalla de acceso conectada, recursos PWA y assets de entrada idénticos byte por byte al build verificados. HTML incluye comentario/HUD automático de Netlify; no es diferencia del código de la candidata.
+- No se probaron cuentas/sesiones reales: Supabase está sin usuarios. No se recreó QA, no se modificaron políticas/configuración/datos, staging ni respaldos.
+- Rollback conservado: 6af37cbe0f1db244b1ee3b34. Publicar ese deploy desde Netlify si fuera necesario; nunca purgar IndexedDB.
