@@ -111,3 +111,7 @@
 - 6 Playwright de sesión aprobados, incluido login desde formulario sin identidad precargada, desconexión del servidor ficticio, cierre del contexto y reapertura con almacenamiento persistido. No equivale a prueba física Android.
 - Build conectado VITE_APP_MODE=connected y assembleDebug correctos. APK com.salbovina.movil, 0.6.1-rc2, versionCode 8; fecha local 12/11/2026 12:18:21. SHA256 D6A3A2DD0E651D274E0FA52F2B2BE2EE5AD0FCFD26080177F2E000B758B5EC3B.
 - apksigner válido; certificado SHA256 976924772ed79f3f0b08a4723e2de0d7f95b4a01f770ccd8241045ed6d5bcea9 idéntico a v7. Compatible para actualización sobre la APK anterior indicada sin desinstalar; instalación real pendiente. No cambios remotos ni despliegue.
+
+## Candidato web preparado — 13/11/2026
+- Aplicación dcdde2f intacta. Build conectado y login real (sin demo) verificados localmente en Edge; claves privadas no detectadas en el bundle. Se conservaron las seis pruebas críticas aprobadas sin repetirlas.
+- Netlify consultado solo lectura: deploy vigente 6af37cbe0f1db244b1ee3b34. Procedimiento exacto y rollback en WEB_RELEASE.md. Publicación pendiente de autorización; staging y base sin cambios.
