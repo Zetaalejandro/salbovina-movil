@@ -128,7 +128,7 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
     fontWeight:index < 2 ? ('bold' as const) : undefined
   })))
   const widths=[14,24,18,15,15,15,15,38].map(width=>({width}))
-  const images: Array<{content:Blob;contentType:string;width:number;height:number;anchor:{row:number;column:number}}> = []
+  const images: Array<{content:Blob;contentType:string;width:number;height:number;dpi:number;anchor:{row:number;column:number}}> = []
   // El logo es un recurso público del mismo proyecto, nunca de un tercero.
   try{
     const url=new URL('/logos/la-especial-logo.png',window.location.origin)
@@ -136,7 +136,7 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
     if(response.ok){
       const blob=await response.blob()
       if(blob.type.startsWith('image/') && blob.size < 500000) images.push({
-        content:blob,contentType:blob.type,width:160,height:65,anchor:{row:1,column:1}
+        content:blob,contentType:blob.type,width:160,height:65,dpi:96,anchor:{row:1,column:1}
       })
     }
   }catch{ /* Archivo Excel usable incluso sin señal o sin imagen en caché. */ }
