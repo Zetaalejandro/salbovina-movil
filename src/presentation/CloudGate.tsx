@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound, TriangleAlert, LoaderCircle, ShieldCheck } from 'lucide-react'
 import App from './App'
+import { parseLoginIdentifier } from '../infrastructure/login-identifier'
 import {rememberOfflineIdentity,readOfflineIdentity,forgetOfflineIdentity} from '../infrastructure/offline-identity'
 import { getProfile, supabase, authStorageKey, type CloudIdentity } from '../infrastructure/supabase-auth'
 
@@ -8,7 +9,7 @@ export default function CloudGate() {
   const [identity,setIdentity]=useState<CloudIdentity|null>(null)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
-  const [email,setEmail]=useState('')
+  const [identifier,setIdentifier]=useState('')
   const [password,setPassword]=useState('')
   const [visible,setVisible]=useState(false)
   const [busy,setBusy]=useState(false)
@@ -40,7 +41,10 @@ export default function CloudGate() {
     }finally{authorizing.current=false}
   }
   async function verifyMfa(){if(!supabase||!mfa)return;setBusy(true);try{const {error}=await supabase.auth.mfa.challengeAndVerify({factorId:mfa.id,code});if(error)throw Error('Código no válido.');const {data}=await supabase.auth.getUser();pendingMfa.current=false;if(data.user)await authorize(await getProfile(data.user.id));setMfa(null)}catch(e){setError(e instanceof Error?e.message:'Error MFA.')}finally{setBusy(false)}}
-  async function recover(){if(!supabase||!email){setError('Escribe primero tu correo.');return}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});setError(error?'No se pudo solicitar la recuperación.':'Si existe una cuenta habilitada, recibirás instrucciones por correo.')}
+  async function recover(){if(!supabase)return
+    const login=parseLoginIdentifier(identifier)
+    if(!login||!('email' in login)){setError('Para recuperar el acceso, introduce el correo vinculado a tu cuenta.');return}
+    const {error}=await supabase.auth.resetPasswordForEmail(login.email,{redirectTo:window.location.origin});setError(error?'No se pudo solicitar la recuperación.':'Si existe una cuenta habilitada, recibirás instrucciones por correo.')}
   async function changePassword(){
     if(!supabase||busy)return
     if(password.length<12){setError('Usa al menos 12 caracteres.');return}
@@ -115,10 +119,22 @@ export default function CloudGate() {
     event.preventDefault();if(!supabase)return
     setBusy(true);setError('');locallyLocked.current=false
     try {
-      const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
-      if(error)throw Error('Correo o contraseña incorrectos, o cuenta no habilitada.')
-      if(!data.user)throw Error('No fue posible identificar al usuario.')
-      const p=await getProfile(data.user.id)
+      const login=parseLoginIdentifier(identifier)
+      if(!login)throw Error('Ingresa un correo válido o un celular colombiano de 10 dígitos.')
+      let userId:string|undefined
+      if('email' in login){
+        const {data,error}=await supabase.auth.signInWithPassword({email:login.email,password})
+        if(error||!data.user)throw Error('Correo/celular o contraseña incorrectos, o cuenta no habilitada.')
+        userId=data.user.id
+      }else{
+        const {data,error}=await supabase.functions.invoke('phone-password-login',{body:{phone:login.phone,password}})
+        if(error||typeof data?.access_token!=='string'||typeof data?.refresh_token!=='string')
+          throw Error('No fue posible iniciar sesión con este celular. Comprueba el número y la contraseña.')
+        const {data:session,error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token})
+        if(sessionError||!session.user)throw Error('No fue posible validar la sesión del usuario.')
+        userId=session.user.id
+      }
+      const p=await getProfile(userId)
       await authorize(p)
     }catch(e){setError(e instanceof Error?e.message:'No se pudo iniciar sesión.')}
     finally{setBusy(false)}
@@ -132,8 +148,8 @@ export default function CloudGate() {
     <div className="cloud-login-brand">SALBOVINA <span>MÓVIL · PESV</span></div>
     <h1>Iniciar sesión</h1><p className="cloud-login-sub">Ingresa a tu espacio de trabajo.</p>
     <form onSubmit={submit}>
-      <label className="form-label" htmlFor="cloud-email">Correo institucional</label>
-      <div className="input-wrap"><UserRound size={19}/><input id="cloud-email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="usuario@empresa.com" required/></div>
+      <label className="form-label" htmlFor="cloud-email">Correo electrónico o celular</label>
+      <div className="input-wrap"><UserRound size={19}/><input id="cloud-email" type="text" inputMode="email" autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="correo@empresa.com o 3001234567" required/></div>
       <label className="form-label" htmlFor="cloud-password">Contraseña</label>
       <div className="input-wrap"><LockKeyhole size={19}/><input id="cloud-password" autoComplete="current-password" type={visible?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña" required/><button type="button" className="icon-button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Ocultar contraseña':'Mostrar contraseña'}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
       {error&&<p role="alert" className="form-error"><TriangleAlert size={16}/>{error}</p>}
