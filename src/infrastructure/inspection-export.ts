@@ -130,7 +130,7 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
     height:20
   })))
   while(body.length < 45) {
-    body.push(companyInspectionHeaders.map(()=>({...normal,value:'' as string,height:20})))
+    body.push(companyInspectionHeaders.map(()=>({...normal,value:'',height:20})))
   }
   const dataRows = [header,headings,...body]
   const widths=[14,24,18,15,15,15,15,38].map(width=>({width}))
