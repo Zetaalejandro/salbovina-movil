@@ -116,9 +116,8 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
   const normal = {borderStyle:'thin' as const,borderColor:'#AAAAAA',wrap:true,alignVertical:'center' as const,fontSize:10}
   // La plantilla física tiene 45 renglones para inspecciones (filas 3–47).
   const header = [
-    {value:'',columnSpan:3,height:65},null,null,
-    {value:'Formato Inspección Vehicular',columnSpan:5,fontWeight:'bold' as const,align:'center' as const,alignVertical:'center' as const,fontSize:16,wrap:true,height:65},
-    null,null,null,null
+    {value:'',columnSpan:3,height:65},
+    {value:'Formato Inspección Vehicular',columnSpan:5,fontWeight:'bold' as const,align:'center' as const,alignVertical:'center' as const,fontSize:16,wrap:true,height:65}
   ]
   const headings = companyInspectionHeaders.map(value=>({
     value,fontWeight:'bold' as const,backgroundColor:'#E5E5E5',
