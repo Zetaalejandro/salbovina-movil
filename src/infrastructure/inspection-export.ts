@@ -84,6 +84,71 @@ export function preoperationalPrintableRows(data: PreopReportData, item: Inspect
   return rows
 }
 
+
+/**
+ * Reproduce la hoja empresarial recibida: logo a la izquierda, título a la
+ * derecha y ocho columnas fijas, con varias inspecciones en la misma hoja.
+ * El formato de la empresa no requiere placa ni kilometraje; permanecen
+ * disponibles en el informe detallado separado.
+ */
+export const companyInspectionHeaders = [
+  'Fecha', 'Nombre del conductor', 'Estado de frenos', 'Luces',
+  'Llantas', 'Botiquín', 'Extintor', 'Observaciones'
+] as const
+
+export function companyInspectionRows(data: PreopReportData, filters: PreopFilters = {}) {
+  return selectPreoperationalInspections(data, filters).map(item => [
+    bogotaParts(item.date).date,
+    excelText(driver(data, item.driverId)),
+    response(item.results['Frenos']),
+    response(item.results['Luces']),
+    response(item.results['Llantas']),
+    response(item.results['Botiquín']),
+    response(item.results['Extintor']),
+    excelText(item.notes || '')
+  ])
+}
+
+export async function exportCompanyInspectionSheet(data: PreopReportData, filters: PreopFilters = {}) {
+  const records = companyInspectionRows(data, filters)
+  if (!records.length) throw Error('No hay inspecciones preoperacionales para el período seleccionado.')
+  const { default: writeExcel } = await import('write-excel-file/browser')
+  const normal = {borderStyle:'thin' as const,borderColor:'#AAAAAA',wrap:true,alignVertical:'center' as const,fontSize:10}
+  // La plantilla física tiene 45 renglones para inspecciones (filas 3–47).
+  const header = [
+    {value:'',columnSpan:3,height:65},null,null,
+    {value:'Formato Inspección Vehicular',columnSpan:5,fontWeight:'bold' as const,align:'center' as const,alignVertical:'center' as const,fontSize:16,wrap:true,height:65},
+    null,null,null,null
+  ]
+  const headings = companyInspectionHeaders.map(value=>({
+    value,fontWeight:'bold' as const,backgroundColor:'#E5E5E5',
+    borderStyle:'thin' as const,borderColor:'#777777',wrap:true,
+    align:'center' as const,alignVertical:'center' as const,height:39
+  }))
+  const body = records.map(row=>row.map(value=>({
+    ...normal,value,
+    height:20
+  })))
+  while(body.length < 45) {
+    body.push(companyInspectionHeaders.map(()=>({...normal,value:'' as string,height:20})))
+  }
+  const dataRows = [header,headings,...body]
+  const widths=[14,24,18,15,15,15,15,38].map(width=>({width}))
+  const images: Array<{content:Blob;contentType:string;width:number;height:number;anchor:{row:number;column:number}}> = []
+  // El logo es un recurso público del mismo proyecto, nunca de un tercero.
+  try{
+    const url=new URL('/logos/la-especial-logo.png',window.location.origin)
+    const response=await fetch(url.href)
+    if(response.ok){
+      const blob=await response.blob()
+      if(blob.type.startsWith('image/') && blob.size < 500000) images.push({
+        content:blob,contentType:blob.type,width:160,height:65,anchor:{row:1,column:1}
+      })
+    }
+  }catch{ /* Archivo Excel usable incluso sin señal o sin imagen en caché. */ }
+  await writeExcel(dataRows,{columns:widths,images}).toFile('SALBOVINA-Formato-Inspeccion-Vehicular.xlsx')
+}
+
 function styledRows(rows: Array<Array<string | number>>) {
   return rows.map((row, index) => row.map(value => ({
     value: typeof value === 'number' ? value : excelText(value),
