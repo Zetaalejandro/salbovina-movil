@@ -8,7 +8,7 @@ const payload={id:vehicleId,plate:'SQL001',brand:'Ficticia',model:'Prueba',year:
 async function actor(id:string,aal='aal2'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.aal',$2,false)",[id,aal]);await db.exec('set role authenticated')}
 async function push(kind:string,id:string,body:unknown,revision=0,operationId=crypto.randomUUID()){return db.query<{result:{status:string;record:{revision:number}}}>('select public.apply_fleet_operation($1,$2,$3,$4,$5) as result',[operationId,id,kind,JSON.stringify(body),revision])}
 beforeAll(async()=>{
- await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;
+ await db.exec(`create role anon;create role service_role bypassrls;create role authenticated;create schema auth;create schema storage;
  create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true))$$;
