@@ -9,11 +9,12 @@ Estado al 17/11/2026: candidata conservada, sin recompilar. APK, firma y transic
 | SHA-256 APK | Coincide con F2B11566F29570DF29B76AA3B54DB5166E9F1D1C1147D6E113ACAC1823DF3F8C |
 | Candidata local frente a APK | Los 7 archivos JS/CSS coinciden byte a byte; preview HTTP 200 |
 | Configuración remota, solo lectura | 1 administración y 1 conductor; ambos con alias celular |
-| TOTP administrativo | 0 factores verificados en la consulta inicial; enrolamiento pendiente |
-| Acceso real admin por correo / celular | Ambos pendientes de intervención del titular |
+| TOTP administrativo | 1 factor verificado confirmado por Supabase tras intervención del titular |
+| Acceso real admin por correo | Titular confirma panel administrativo; servidor confirma acceso reciente y TOTP verificado |
+| Acceso real admin por celular | Pendiente de intervención del titular |
 | Acceso real conductor por correo / celular | Ambos pendientes de intervención del titular |
 | Pruebas automatizadas anteriores | 25 Vitest + 4 recorridos funcionales + 12 sesiones aprobados; no repetidos; Auth simulado en sesiones |
-| Persistencia y sincronización en Android físico | Pendientes, no sustituidas por pruebas de navegador |
+| Persistencia y sincronización en Android físico | Pendientes; titular dispone de otro Android sin la instalación debug |
 | Respaldo LOCAL de firma | Descifrado en memoria, 2 hashes correctos, PFX abierto y firma/verificación RSA correctas con certificado esperado |
 | Respaldo INDEPENDIENTE recuperable | No comprobado: falta destino autorizado y custodia portable de contraseña; DPAPI requiere este perfil Windows |
 
