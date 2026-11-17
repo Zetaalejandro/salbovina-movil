@@ -1,4 +1,5 @@
 import type { Inspection, Snapshot } from '../domain/entities'
+import type { SheetData } from 'write-excel-file/browser'
 import { inspectionSections } from '../domain/rules'
 
 /** Exporta exclusivamente inspecciones preoperacionales, nunca mantenimientos. */
@@ -122,7 +123,7 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
     ...records
   ]
   while (rawRows.length < 47) rawRows.push(Array(8).fill(''))
-  const dataRows = rawRows.map((row, index) => row.map(value => ({
+  const dataRows: SheetData = rawRows.map((row, index) => row.map(value => ({
     value: excelText(value), type:String,
     fontWeight:index < 2 ? ('bold' as const) : undefined
   })))
