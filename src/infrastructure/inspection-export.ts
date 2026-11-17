@@ -88,7 +88,7 @@ function styledRows(rows: Array<Array<string | number>>) {
   return rows.map((row, index) => row.map(value => ({
     value: typeof value === 'number' ? value : excelText(value),
     type: typeof value === 'number' ? Number : String,
-    fontWeight: index === 0 ? 'bold' : undefined
+    fontWeight: index === 0 ? ('bold' as const) : undefined
   })))
 }
 
