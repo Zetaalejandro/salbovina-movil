@@ -7,8 +7,8 @@ android {
         applicationId "com.salbovina.movil"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName "0.6.1-rc2"
+        versionCode 9
+        versionName "0.6.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,9 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        production {
+            if (System.getenv('SALBOVINA_KEYSTORE')) {
+                storeFile file(System.getenv('SALBOVINA_KEYSTORE'))
+                storePassword System.getenv('SALBOVINA_STORE_PASSWORD')
+                keyAlias 'salbovina-production'
+                keyPassword System.getenv('SALBOVINA_STORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
+            debuggable false
+            signingConfig signingConfigs.production
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
