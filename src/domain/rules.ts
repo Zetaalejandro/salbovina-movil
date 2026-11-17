@@ -2,7 +2,7 @@ import type { Inspection, FaultReview, Role, Kind } from './entities'
 export const inspectionSections = [
   {section:'Seguridad mecánica',items:['Frenos','Dirección','Llantas','Nivel de fluidos']},
   {section:'Luces y visibilidad',items:['Luces','Direccionales','Espejos','Limpiaparabrisas']},
-  {section:'Seguridad y documentos',items:['Cinturones','Equipo de carretera','Extintor','Documentos del vehículo']},
+  {section:'Seguridad y documentos',items:['Cinturones','Equipo de carretera','Extintor','Botiquín','Documentos del vehículo']},
 ]
 export class DomainError extends Error {}
 export function mayWrite(role:Role,kind:Kind):boolean {
