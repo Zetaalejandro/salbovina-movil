@@ -113,25 +113,19 @@ export async function exportCompanyInspectionSheet(data: PreopReportData, filter
   const records = companyInspectionRows(data, filters)
   if (!records.length) throw Error('No hay inspecciones preoperacionales para el período seleccionado.')
   const { default: writeExcel } = await import('write-excel-file/browser')
-  const normal = {borderStyle:'thin' as const,borderColor:'#AAAAAA',wrap:true,alignVertical:'center' as const,fontSize:10}
-  // La plantilla física tiene 45 renglones para inspecciones (filas 3–47).
-  const header = [
-    {value:'',columnSpan:3,height:65},
-    {value:'Formato Inspección Vehicular',columnSpan:5,fontWeight:'bold' as const,align:'center' as const,alignVertical:'center' as const,fontSize:16,wrap:true,height:65}
+  // Ocho columnas como la plantilla. Empleamos celdas tipadas como en el
+  // exportador XLSX que ya se utiliza en SALBOVINA Móvil.
+  const headingRow = ['', '', '', 'Formato Inspección Vehicular', '', '', '', '']
+  const rawRows: Array<Array<string>> = [
+    headingRow,
+    [...companyInspectionHeaders],
+    ...records
   ]
-  const headings = companyInspectionHeaders.map(value=>({
-    value,fontWeight:'bold' as const,backgroundColor:'#E5E5E5',
-    borderStyle:'thin' as const,borderColor:'#777777',wrap:true,
-    align:'center' as const,alignVertical:'center' as const,height:39
-  }))
-  const body = records.map(row=>row.map(value=>({
-    ...normal,value,
-    height:20
+  while (rawRows.length < 47) rawRows.push(Array(8).fill(''))
+  const dataRows = rawRows.map((row, index) => row.map(value => ({
+    value: excelText(value), type:String,
+    fontWeight:index < 2 ? ('bold' as const) : undefined
   })))
-  while(body.length < 45) {
-    body.push(companyInspectionHeaders.map(()=>({...normal,value:'',height:20})))
-  }
-  const dataRows = [header,headings,...body]
   const widths=[14,24,18,15,15,15,15,38].map(width=>({width}))
   const images: Array<{content:Blob;contentType:string;width:number;height:number;anchor:{row:number;column:number}}> = []
   // El logo es un recurso público del mismo proyecto, nunca de un tercero.
