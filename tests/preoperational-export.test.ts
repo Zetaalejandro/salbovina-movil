@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { preoperationalPrintableRows, preoperationalSummaryRows, selectPreoperationalInspections } from '../src/infrastructure/inspection-export'
+import { preoperationalPrintableRows, preoperationalSummaryRows, selectPreoperationalInspections, companyInspectionHeaders, companyInspectionRows } from '../src/infrastructure/inspection-export'
 import { inspectionSections } from '../src/domain/rules'
 import type { Inspection, Snapshot } from '../src/domain/entities'
 
@@ -40,6 +40,15 @@ describe('exportación de inspecciones preoperacionales',()=>{
     expect(rows).toContainEqual(['Frenos','Falla'])
     expect(rows.some(row=>row[0]==='Firma del conductor')).toBe(true)
     expect(rows.some(row=>row[0]==='Firma de quien revisa')).toBe(true)
+  })
+  it('conserva las ocho columnas de la hoja real e identifica Botiquín pendiente en datos anteriores',()=>{
+    expect(companyInspectionHeaders).toEqual(['Fecha','Nombre del conductor','Estado de frenos','Luces','Llantas','Botiquín','Extintor','Observaciones'])
+    const oldInspection={...inspections[0],results:{...inspections[0].results}}
+    delete oldInspection.results['Botiquín']
+    const rows=companyInspectionRows({...sample,inspections:[oldInspection]})
+    expect(rows[0]).toHaveLength(8)
+    expect(rows[0][5]).toBe('Sin respuesta')
+    expect(rows[0][2]).toBe('Falla')
   })
   it('neutraliza las fórmulas ingresadas en observaciones',()=>{
     const rows=preoperationalPrintableRows(sample,inspections[1])
