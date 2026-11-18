@@ -1,15 +1,17 @@
-# Android 0.6.1 — candidata firmada, 17/11/2026
+# Android 0.6.2 — Release firmada, 18/11/2026
 
-APK: `android/app/build/outputs/apk/release/app-release.apk` (1.519.326 bytes).
-Identificador `com.salbovina.movil`, versionCode **9**, versionName **0.6.1**.
-Generada el 17/11/2026 a las 11:19:52, America/Bogota.
+APK identificada: `.tools/releases/0.6.2-code10/SALBOVINA-Movil-0.6.2-release.apk`; mismo archivo en `android/app/build/outputs/apk/release/app-release.apk` (1.554.290 bytes).
+Identificador `com.salbovina.movil`, versionCode **10**, versionName **0.6.2**.
+Generada el 18/11/2026 a las 08:57:52, America/Bogota. Fuente de aplicación: 06fb156, develop.
 
-- SHA-256 APK: `F2B11566F29570DF29B76AA3B54DB5166E9F1D1C1147D6E113ACAC1823DF3F8C`.
+- SHA-256 APK: `1D0E0DBE242084A6D07250B6EB2A0E2ED1D79220A4EE275E669FAE7756FE06AC`.
 - Certificado SHA-256: `9bb05a83e04928a768827aebf5cc74cb3ed978d69890589312f10ef711b6f03d`.
 - RSA 4096, alias `salbovina-production`; firma APK v2 comprobada con apksigner.
 - Release sin depuración, R8 y reducción de recursos activos. Permiso INTERNET; sin ubicación. Tráfico HTTP y backup Android deshabilitados.
 - Bundle inspeccionado dentro de la APK: proyecto Supabase existente, clave publicable y acceso `phone-password-login`. Modo connected, sin credenciales privadas.
-- Incluye PR #1 (`10e16f0`) y correcciones offline de develop; no cambia IndexedDB, usuarios ni datos remotos.
+- Incluye PR #1 (`10e16f0`), PR #2 (`702ee4b`), formato Excel empresarial corregido y correcciones offline; no cambia IndexedDB, usuarios ni datos remotos.
+- Los 18 archivos web del APK coinciden byte a byte con dist; los recursos publicados en Netlify coinciden con ese mismo build. Ver WEB_RELEASE.md.
+- Firma idéntica a Release 0.6.1/código 9: permite actualización compatible sin desinstalar. Instalación física del código 10 y conservación de datos en el teléfono aún pendientes. APK anterior respaldada en `.tools/releases/0.6.1-code9/app-release.apk`; no intentar instalar una versión con código inferior como rollback sobre datos actuales.
 
 ## Instalación y transición desde debug
 
@@ -44,4 +46,4 @@ Utiliza JDK/SDK locales, fuerza modo connected, sincroniza Capacitor y compila a
 
 ## Validación humana pendiente
 
-Con las dos cuentas reales, sin compartir contraseñas: entrar por correo y por celular con la misma contraseña; registrar TOTP administrativo (consulta remota del 17/11: todavía 0 factores verificados) y comprobar recuperación por correo. En Android: descargar, activar modo avión, guardar inspección/novedad/mantenimiento con foto, cerrar/reabrir dentro de 12 h, reconectar y confirmar en administración registros y evidencias sin duplicados. Probar revocación y actualización compatible en dispositivos. Las pruebas locales automatizadas y de compilación no sustituyen esta validación. No se ha instalado esta Release en un teléfono ni certificado su uso empresarial.
+El titular ya confirmó acceso administrativo por correo y celular con TOTP; consulta del 17/11 confirmó el factor verificado. No se repiten ni solicitan contraseñas. En la nueva versión, verificar físicamente actualización sobre Release 0.6.1, reapertura y cola preservada; descargar datos autorizados, activar modo avión, guardar una inspección/novedad/mantenimiento legítimos con foto, cerrar/reabrir dentro de 12 h, reconectar y confirmar en administración registros y evidencias sin duplicados. Requiere vehículo y ficha de conductor reales correctamente asignados. Probar recuperación por correo y revocación entre dispositivos. No se ha instalado código 10 en un teléfono ni certificado el uso empresarial.

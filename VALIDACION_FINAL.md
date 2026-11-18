@@ -1,4 +1,8 @@
-# Validación final de la Release 0.6.1 (código 9)
+# Validación de versiones Release
+
+Actualización 18/11/2026: 0.6.2/código 10 publicada y empaquetada desde el mismo build conectado. El Excel corporativo se verificó con descarga online/offline, apertura nativa Excel y PDF. Conserva identificador, firma y almacenamiento de 0.6.1; debe ensayarse la actualización física sin desinstalar. Ver ANDROID_RELEASE.md y WEB_RELEASE.md. La evidencia siguiente de cuentas/dispositivo corresponde a 0.6.1 y no se presenta como prueba física del nuevo binario.
+
+## Evidencia de 0.6.1 (código 9)
 
 Estado al 17/11/2026: candidata conservada, sin recompilar. APK, firma y transición desde debug en [ANDROID_RELEASE.md](ANDROID_RELEASE.md). No instalar sobre debug ni desinstalarla. Usar otro Android 7.0 o superior sin instalación previa mientras no se resuelva la migración de datos.
 

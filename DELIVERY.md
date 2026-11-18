@@ -1,6 +1,11 @@
 # Entrega controlada
 
-## Estado vigente — 17/11/2026
+## Estado vigente — 18/11/2026
+Release 0.6.2/código 10 firmada con el mismo certificado de producción y web conectada publicada en el sitio original. PR #2 integrado sobre la versión avanzada. Exportación empresarial desde Administración → Inspecciones preoperacionales → Exportar Excel: logo original, 8 columnas, filtros y datos ausentes explícitos; XLSX online/offline abiertos e impresos a PDF en Excel 16.0. Checklist detallado conservado. Ubicaciones, hashes y rollback en ANDROID_RELEASE.md y WEB_RELEASE.md.
+
+Pendientes físicos: actualización sobre Release previa sin desinstalar, instalación Safari/iPhone y jornada con registros/fotos legítimos y confirmación entre dispositivos. No se declara certificación empresarial ni legal. Copia independiente recuperable de firma sigue pendiente de destino; copias locales originales conservadas. No se modificaron usuarios, registros ni configuración Supabase.
+
+## Historial — 17/11/2026
 APK Release conectada 0.6.1 (versionCode 9) generada, firmada y verificada. Incluye correo/celular PR #1 y correcciones offline. Guía, hash y ruta en [ANDROID_RELEASE.md](ANDROID_RELEASE.md). 25 pruebas Vitest, 4 recorridos funcionales y 12 pruebas de sesiones aprobados; Auth simulado donde se indica en PROGRESS.md. Las dos cuentas definitivas y sus alias existen; no se solicitaron sus contraseñas.
 
 Pendientes para autorización empresarial: instalación y flujos en teléfonos, login/recuperación real, validación SST/jurídica y respaldo independiente recuperable de firma. Release no actualiza debug por certificado diferente; no desinstalar sin comprobar conservación de todos los datos. Firma y respaldo local DPAPI existen y están verificados, fuera de Git. Sin cambios en Supabase/Netlify durante esta entrega. El historial siguiente describe estados anteriores y no sustituye este cierre.

@@ -21,7 +21,7 @@ test.beforeEach(async({context})=>{
 test('restaura sesión, reabre con token vencido offline y revalida al volver la red',async({page})=>{
  await page.goto('/');await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});const s=JSON.parse(localStorage.getItem('sb-session-test-auth-token')!);s.expires_at=1;localStorage.setItem('sb-session-test-auth-token',JSON.stringify(s))})
- await page.reload();await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
+ await page.reload({waitUntil:'domcontentloaded'});await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  await page.route('**/auth/v1/**',route=>route.fulfill({status:401,json:{message:'Invalid session'}}))
  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});dispatchEvent(new Event('online'))})
  await expect(page.getByRole('heading',{name:'Iniciar sesión',exact:true})).toBeVisible()
@@ -30,7 +30,7 @@ test('una autorización offline vencida no permite abrir el panel',async({page})
  await page.goto('/');await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('salbovina-offline-identity')!);v.until=1;localStorage.setItem('salbovina-offline-identity',JSON.stringify(v))})
  await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}))
- await page.reload();await expect(page.getByRole('heading',{name:'Iniciar sesión',exact:true})).toBeVisible()
+ await page.reload({waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{name:'Iniciar sesión',exact:true})).toBeVisible()
 })
 test('recuperación mantiene el formulario aunque llegue la validación inicial',async({page})=>{
  await page.goto('/#access_token=test-token&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=recovery')

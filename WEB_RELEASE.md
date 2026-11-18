@@ -1,4 +1,13 @@
-# Publicación preparada — 13/11/2026
+# Publicación conectada vigente — 18/11/2026
+
+- Versión 0.6.2, fuente de aplicación 06fb156 en develop. Publicación autorizada en el sitio original `salbovina-movil-dev`, ID `ffb33c8c-4cdf-4b3d-816f-b75c5dab14ab`.
+- URL: https://salbovina-movil-dev.netlify.app/ . Deploy: `6afdaf36a452273387801dc0`. Publicación manual de dist ya compilado (`--no-build`), nunca demo; variables, dominio, RLS y backend intactos.
+- Los recursos públicos HTTPS se compararon por SHA-256 con dist; la entrada HTML referencia el JS esperado. Los 18 archivos de dist coinciden con los empaquetados en la APK Release 0.6.2/código 10. HTML puede contener instrumentación adicional de Netlify.
+- Rollback conservado: deploy anterior `6af7189aa652a177e23d9a48`, https://6af7189aa652a177e23d9a48--salbovina-movil-dev.netlify.app . En Deploys del mismo sitio, seleccionar esa versión y Publish deploy únicamente si se decide revertir. No borrar IndexedDB, usuarios, archivos ni registros para revertir la web.
+- iPhone: abrir la URL HTTPS en Safari → Compartir → Añadir a pantalla de inicio. Guardar formularios y cerrar todas las ventanas de SALBOVINA antes de activar una actualización; nunca borrar datos del sitio para forzarla. Instalación/actualización en iPhone físico siguen pendientes.
+- No se despliega staging manualmente; el commit final usa `[skip netlify]` para que el push de develop no dispare otra publicación de rama. La producción anterior sigue disponible para rollback.
+
+## Historial — 13/11/2026
 Candidato de aplicación dcdde2f, develop. Build local dist generado con VITE_APP_MODE=connected; URL real sfhrxqkgifivuohzlppo.supabase.co y clave publicable comprobadas, sin clave secreta ni login demo. TypeScript/build y smoke Edge aprobados. Se reutiliza evidencia de seis pruebas de sesión del mismo código.
 Destino exclusivo: salbovina-movil-dev, site ID ffb33c8c-4cdf-4b3d-816f-b75c5dab14ab. Configuración netlify.toml existente, dist, fallback SPA y cabeceras existentes. Staging fuera del alcance.
 Pendiente AUTORIZACIÓN EXPRESA antes de ejecutar: .tools/netlify/node_modules/.bin/netlify.cmd deploy --dir=dist --prod --site=ffb33c8c-4cdf-4b3d-816f-b75c5dab14ab --message="SALBOVINA connected dcdde2f"
