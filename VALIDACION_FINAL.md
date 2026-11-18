@@ -11,7 +11,7 @@ Estado al 17/11/2026: candidata conservada, sin recompilar. APK, firma y transic
 | Configuración remota, solo lectura | 1 administración y 1 conductor; ambos con alias celular |
 | TOTP administrativo | 1 factor verificado confirmado por Supabase tras intervención del titular |
 | Acceso real admin por correo | Titular confirma panel administrativo; servidor confirma acceso reciente y TOTP verificado |
-| Acceso real admin por celular | Pendiente de intervención del titular |
+| Acceso real admin por celular | Titular confirma ingreso con celular, misma contraseña y TOTP (versión 0.6.1) |
 | Acceso real conductor por correo / celular | Ambos pendientes de intervención del titular |
 | Pruebas automatizadas anteriores | 25 Vitest + 4 recorridos funcionales + 12 sesiones aprobados; no repetidos; Auth simulado en sesiones |
 | Persistencia y sincronización en Android físico | Pendientes; titular dispone de otro Android sin la instalación debug |

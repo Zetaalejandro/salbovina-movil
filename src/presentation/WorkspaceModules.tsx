@@ -27,7 +27,7 @@ export function WorkspaceModules({repository,role,version,save}:{repository:Loca
     download('salbovina-reportes.csv','\ufeff'+rows.map(r=>r.map(escape).join(';')).join('\r\n'),'text/csv;charset=utf-8')
   }
   const preopFilters={vehicleId:filter,from:preopFrom,to:preopTo}
-  const preopRecords=data?selectPreoperationalInspections(data,preopFilters):[]
+  const preopRecords=data&&!(preopFrom&&preopTo&&preopFrom>preopTo)?selectPreoperationalInspections(data,preopFilters):[]
   function preopExportError(e:unknown){setError(e instanceof Error?e.message:'No se pudo exportar la inspección.')}
   if(!data)return <p>Cargando registros…</p>
   return <><div className="page-heading"><div><span className="eyebrow">SEGURIDAD VIAL / CONTROL</span><h1>Gestión PESV</h1><p>Documentos, formación y evidencia de la operación.</p></div></div><div className="module-tabs">{['documentos','capacitaciones','reportes'].map(t=><button className={tab===t?'primary-button':'secondary-button'} key={t} onClick={()=>{setTab(t);setPhoto('');setError('')}}>{t}</button>)}</div>{error&&<p role="alert" className="form-error">{error}</p>}
