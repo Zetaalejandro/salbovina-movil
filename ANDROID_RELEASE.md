@@ -1,3 +1,11 @@
+# Android vigente: 0.6.3 — código 11
+
+Corrección visual del Estado de implementación; mismas funcionalidades conectadas. APK: `.tools/releases/0.6.3-code11/SALBOVINA-Movil-0.6.3-release.apk` (también en `android/app/build/outputs/apk/release/app-release.apk`). Generada 18/11/2026 09:26:23 Bogotá, 1.554.414 bytes.
+
+SHA-256: `D7FDB137A54F5E5D7439A9F61F20B2136CB910A50BCA9359625DCCCB2EBAE5C5`. Identificador com.salbovina.movil y certificado de producción sin cambios (ver abajo); apksigner aprobado. Los 18 archivos web coinciden con Netlify. Permite actualización compatible desde Release código9/10; instalación física pendiente. Versión anterior preservada en .tools/releases/0.6.2-code10; no desinstalar ni borrar datos para actualizar.
+
+## Evidencia anterior y procedimiento de instalación
+
 # Android 0.6.2 — Release firmada, 18/11/2026
 
 APK identificada: `.tools/releases/0.6.2-code10/SALBOVINA-Movil-0.6.2-release.apk`; mismo archivo en `android/app/build/outputs/apk/release/app-release.apk` (1.554.290 bytes).

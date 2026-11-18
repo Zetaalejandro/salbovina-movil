@@ -1,3 +1,11 @@
+# Publicación vigente: 0.6.3 — 18/11/2026
+
+https://salbovina-movil-dev.netlify.app/ — deploy `6afdb600a2c889664833a425`. Corrección visual del Estado de implementación; modo conectado y configuración existente conservados. Panel verificado en Edge escritorio/móvil con Auth simulado sin acceder a cuentas reales. Assets HTTPS idénticos a dist y APK código11.
+
+Rollback inmediato conservado: `6afdaf36a452273387801dc0`, https://6afdaf36a452273387801dc0--salbovina-movil-dev.netlify.app . Para revertir, publicar ese deploy desde el mismo sitio sin borrar datos locales ni remotos. Staging no modificado; commit con [skip netlify]. Pruebas físicas pendientes permanecen vigentes.
+
+## Historial de publicación
+
 # Publicación conectada vigente — 18/11/2026
 
 - Versión 0.6.2, fuente de aplicación 06fb156 en develop. Publicación autorizada en el sitio original `salbovina-movil-dev`, ID `ffb33c8c-4cdf-4b3d-816f-b75c5dab14ab`.
