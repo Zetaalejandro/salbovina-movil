@@ -15,7 +15,7 @@ test('PWA pública: login responsive, recursos y apertura offline',async({page,c
 test('administración entra con contraseña y MFA real',async({page})=>{
  const a=JSON.parse(readFileSync('.tools/test-accounts.json','utf8'))[0]
  await page.setViewportSize({width:1440,height:1000});await page.goto('/')
- await page.getByLabel('Correo electrónico o celular').fill(a.email);await page.getByLabel('Contraseña',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await page.getByLabel('Correo electrónico, celular o usuario').fill(a.email);await page.getByLabel('Contraseña',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click()
  await expect(page.getByRole('heading',{name:'Verificación en dos pasos'})).toBeVisible()
  let bits='';for(const c of a.totp.replace(/=+$/,''))bits+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')
  const key=Buffer.from(bits.match(/.{8}/g)!.map(b=>parseInt(b,2))),counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)))
@@ -32,7 +32,7 @@ test('login real, mantenimiento offline con foto, reconexión y segunda sesión'
  const keys=JSON.parse(readFileSync('.tools/supabase-keys.json','utf8').replace(/^\uFEFF/,''))
  const remote=createClient('https://sfhrxqkgifivuohzlppo.supabase.co',keys.find((k:{type:string})=>k.type==='publishable').api_key,{auth:{persistSession:false}})
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
- await page.goto('/');await page.getByLabel('Correo electrónico o celular').fill(account.email);await page.getByLabel('Contraseña',{exact:true}).fill(account.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await page.goto('/');await page.getByLabel('Correo electrónico, celular o usuario').fill(account.email);await page.getByLabel('Contraseña',{exact:true}).fill(account.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click()
  await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  await expect(page.getByText('Con conexión · 0 envío(s) pendiente(s)',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:'Iniciar inspección',exact:true}).click()

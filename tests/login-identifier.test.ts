@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { parseLoginIdentifier } from '../src/infrastructure/login-identifier'
 
 describe('login by email or Colombian mobile', () => {
+  it('normalizes usernames without mapping them to client-side email addresses', () => {
+    for(const value of ['SALBOVINA','salbovina',' SalBoViNa '])expect(parseLoginIdentifier(value)).toEqual({username:'salbovina'})
+    for(const value of ['sa','a'.repeat(33),'sal bovina',"admin'--"])expect(parseLoginIdentifier(value)).toBeNull()
+  })
   it('accepts an email without changing an existing account', () => {
     expect(parseLoginIdentifier(' admin@example.com ')).toEqual({email:'admin@example.com'})
   })

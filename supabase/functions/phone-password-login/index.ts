@@ -43,13 +43,16 @@ Deno.serve(async(req:Request)=>{
  if(!payload||typeof payload!=='object')return json(400,{error:'Solicitud inválida.'},origin)
  const input=payload as Record<string,unknown>
  const phone=typeof input.phone==='string'?input.phone.trim():''
+ const username=typeof input.username==='string'?input.username.trim().toLowerCase():''
  const password=typeof input.password==='string'?input.password:''
- if(!/^\+573\d{9}$/.test(phone)||!password||password.length>256){
-  return json(400,{error:'Número o contraseña inválidos.'},origin)
+ const byPhone=/^\+573\d{9}$/.test(phone)&&input.username===undefined
+ const byUsername=/^[a-z][a-z0-9_]{2,31}$/.test(username)&&input.phone===undefined
+ if((!byPhone&&!byUsername)||!password||password.length>256){
+  return json(400,{error:'Usuario o contraseña inválidos.'},origin)
  }
  const ip=(req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]||'unknown').trim().slice(0,128)
  try{
-  const phoneKey=await sha256('salbovina:phone:v1:'+phone)
+  const phoneKey=await sha256(byPhone?'salbovina:phone:v1:'+phone:'salbovina:username:v1:'+username)
   const ipKey=await sha256('salbovina:ip:v1:'+ip)
   // Atomic rate limits, shared between all function instances.
   const [phoneLimit,ipLimit]=await Promise.all([
@@ -59,18 +62,18 @@ Deno.serve(async(req:Request)=>{
   if(phoneLimit.error||ipLimit.error)return json(503,{error:'Acceso temporalmente no disponible.'},origin)
   if(!phoneLimit.data||!ipLimit.data)return json(429,{error:'Demasiados intentos. Intenta nuevamente más tarde.'},origin)
 
-  const {data:alias,error:aliasError}=await admin.from('phone_login_aliases').select('user_id').eq('phone_e164',phone).maybeSingle()
+  const {data:alias,error:aliasError}=await admin.from(byPhone?'phone_login_aliases':'username_login_aliases').select('user_id').eq(byPhone?'phone_e164':'username',byPhone?phone:username).maybeSingle()
   if(aliasError)return json(503,{error:'Acceso temporalmente no disponible.'},origin)
-  if(!alias)return json(401,{error:'Número o contraseña incorrectos.'},origin)
+  if(!alias)return json(401,{error:'Usuario o contraseña incorrectos.'},origin)
 
   const {data:lookup,error:userError}=await admin.auth.admin.getUserById(alias.user_id)
   const email=lookup?.user?.email
-  if(userError||!email)return json(401,{error:'Número o contraseña incorrectos.'},origin)
+  if(userError||!email)return json(401,{error:'Usuario o contraseña incorrectos.'},origin)
 
   const passwordAuth = createClient(url, anonKey, {auth:{persistSession:false,autoRefreshToken:false}})
   const {data:login,error:loginError}=await passwordAuth.auth.signInWithPassword({email,password})
   if(loginError||!login.session||login.user?.id!==alias.user_id){
-   return json(401,{error:'Número o contraseña incorrectos.'},origin)
+   return json(401,{error:'Usuario o contraseña incorrectos.'},origin)
   }
   return json(200,{access_token:login.session.access_token,refresh_token:login.session.refresh_token},origin)
  }catch{

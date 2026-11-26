@@ -66,7 +66,7 @@ test('login online, desconexión durante validación y reapertura offline sin pr
   return route.fulfill({json:[]})
  })
  const page=await context.newPage();await page.goto('http://127.0.0.1:4185')
- await page.getByLabel('Correo electrónico o celular').fill(user.email);await page.getByLabel('Contraseña',{exact:true}).fill('fictional-password-2026');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await page.getByLabel('Correo electrónico, celular o usuario').fill(user.email);await page.getByLabel('Contraseña',{exact:true}).fill('fictional-password-2026');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
  await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  disconnected=true
  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});dispatchEvent(new Event('offline'))})
@@ -79,10 +79,10 @@ test('login online, desconexión durante validación y reapertura offline sin pr
  await expect(fresh.getByRole('button',{name:'Iniciar inspección',exact:true})).toBeVisible()
  await reopened.close()
 })
-for(const role of ['conductor','administracion'])for(const method of ['email','phone'])test(`${role}: acceso ${method} y MFA conservado`,async({browser})=>{
+for(const role of ['conductor','administracion','sst','gerencia'])for(const method of ['email','phone'])test(`${role}: acceso ${method} y MFA conservado`,async({browser})=>{
  const context=await browser.newContext();const page=await context.newPage()
  const token=[{alg:'HS256',typ:'JWT'},{sub:userId,aal:'aal1',exp:Math.floor(Date.now()/1000)+3600,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)}]}].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.')+'.'+Buffer.alloc(32).toString('base64url')
- const loginUser={...user,factors:role==='administracion'?[{id:'factor-test',factor_type:'totp',status:'verified'}]:[]}
+ const loginUser={...user,factors:role!=='conductor'?[{id:'factor-test',factor_type:'totp',status:'verified'}]:[]}
  const fixture={...session,user:loginUser,access_token:token,expires_in:3600}
  let passwordReceived=false
  await context.route('https://session-test.supabase.co/**',route=>{
@@ -93,10 +93,49 @@ for(const role of ['conductor','administracion'])for(const method of ['email','p
   if(url.includes('/factors'))return route.fulfill({json:{factors:[{id:'factor-test',factor_type:'totp',status:'verified'}]}})
   return route.fulfill({json:[]})
  })
- await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico o celular').fill(method==='email'?user.email:'3001234567');await page.getByLabel('Contraseña',{exact:true}).fill('same-fictional-password');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico, celular o usuario').fill(method==='email'?user.email:method==='phone'?'3001234567':'SALBOVINA');await page.getByLabel('Contraseña',{exact:true}).fill('same-fictional-password');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
  await expect(role==='conductor'?page.getByRole('button',{name:'Iniciar inspección',exact:true}):page.getByRole('heading',{name:'Verificación en dos pasos'})).toBeVisible()
  expect(passwordReceived).toBe(true);await context.close()
 })
-for(const method of ['email','phone'])test(`contraseña incorrecta rechazada por ${method}`,async({browser})=>{
- const context=await browser.newContext();await context.route('https://session-test.supabase.co/**',route=>route.fulfill({status:401,json:{message:'Invalid credentials',error:'Invalid credentials'}}));const page=await context.newPage();await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico o celular').fill(method==='email'?user.email:'3001234567');await page.getByLabel('Contraseña',{exact:true}).fill('incorrect-fictional');await page.getByRole('button',{name:'Ingresar',exact:true}).click();await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toHaveCount(0);await context.close()
+for(const method of ['email','phone','username'])test(`contraseña incorrecta rechazada por ${method}`,async({browser})=>{
+ const context=await browser.newContext();await context.route('https://session-test.supabase.co/**',route=>route.fulfill({status:401,json:{message:'Invalid credentials',error:'Invalid credentials'}}));const page=await context.newPage();await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico, celular o usuario').fill(method==='email'?user.email:method==='phone'?'3001234567':'SALBOVINA');await page.getByLabel('Contraseña',{exact:true}).fill('incorrect-fictional');await page.getByRole('button',{name:'Ingresar',exact:true}).click();await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByRole('button',{name:'Iniciar inspección',exact:true})).toHaveCount(0);await context.close()
+})
+for(const identifier of ['SALBOVINA','salbovina','exempt@example.invalid'])test(`excepción administrativa: ${identifier} entra sin TOTP y conserva sesión`,async({browser})=>{
+ const context=await browser.newContext();const page=await context.newPage();let policyCalls=0
+ const id='4b0d4fa0-a75a-4f7a-88d3-f689eeb895f1'
+ const token=[{alg:'HS256',typ:'JWT'},{sub:id,aal:'aal1',exp:Math.floor(Date.now()/1000)+3600}].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.')+'.'+Buffer.alloc(32).toString('base64url')
+ const loginUser={...user,id,email:'exempt@example.invalid',factors:[{id:'preserved-factor',factor_type:'totp',status:'verified'}]}
+ const fixture={...session,user:loginUser,access_token:token,expires_in:3600}
+ await context.route('https://session-test.supabase.co/**',route=>{
+  const url=route.request().url()
+  if(url.includes('/token')||url.includes('/functions/v1/phone-password-login')){
+   const body=route.request().postDataJSON();expect(body.password).toBe('same-fictional-password')
+   if(url.includes('/functions/'))expect(body.username).toBe('salbovina')
+   return route.fulfill({json:fixture})
+  }
+  if(url.includes('/user'))return route.fulfill({json:loginUser})
+  if(url.includes('/profiles'))return route.fulfill({json:{...profile,user_id:id,email:loginUser.email,role:'administracion'}})
+  if(url.includes('/rpc/requires_mfa')){policyCalls++;expect(route.request().postDataJSON()).toEqual({});return route.fulfill({json:false})}
+  return route.fulfill({json:[]})
+ })
+ await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico, celular o usuario').fill(identifier);await page.getByLabel('Contraseña',{exact:true}).fill('same-fictional-password');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Resumen de tu flota'})).toBeVisible();expect(policyCalls).toBeGreaterThan(0)
+ await expect(page.getByRole('heading',{name:'Verificación en dos pasos'})).toHaveCount(0)
+ await page.reload({waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{name:'Resumen de tu flota'})).toBeVisible();await context.close()
+})
+test('excepción falla cerrada si el servidor no confirma; correo o metadata no autorizan',async({browser})=>{
+ const context=await browser.newContext();const page=await context.newPage()
+ const id='4b0d4fa0-a75a-4f7a-88d3-f689eeb895f1'
+ const token=[{alg:'HS256',typ:'JWT'},{sub:id,aal:'aal1',exp:Math.floor(Date.now()/1000)+3600}].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.')+'.'+Buffer.alloc(32).toString('base64url')
+ const loginUser={...user,id,user_metadata:{mfa_exempt:true,username:'salbovina'},factors:[{id:'preserved-factor',factor_type:'totp',status:'verified'}]}
+ await context.route('https://session-test.supabase.co/**',route=>{
+  const url=route.request().url()
+  if(url.includes('/token'))return route.fulfill({json:{...session,user:loginUser,access_token:token,expires_in:3600}})
+  if(url.includes('/user'))return route.fulfill({json:loginUser})
+  if(url.includes('/profiles'))return route.fulfill({json:{...profile,user_id:id,role:'administracion'}})
+  if(url.includes('/rpc/requires_mfa'))return route.fulfill({status:503,json:{message:'Unavailable'}})
+  return route.fulfill({json:[]})
+ })
+ await page.goto('http://127.0.0.1:4185');await page.getByLabel('Correo electrónico, celular o usuario').fill('exempt@example.invalid');await page.getByLabel('Contraseña',{exact:true}).fill('fictional-password');await page.getByRole('button',{name:'Ingresar',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Verificación en dos pasos'})).toBeVisible();await expect(page.getByRole('heading',{name:'Resumen de tu flota'})).toHaveCount(0);await context.close()
 })

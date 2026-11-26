@@ -1,3 +1,13 @@
+# Publicación vigente: 0.6.4 — 26/11/2026
+
+https://salbovina-movil-dev.netlify.app/ — deploy `6b0841c9d404e07dded17132`. Alias SALBOVINA y excepción MFA limitada al UUID verificado; ver AUTH_ACCESS.md. Build conectado, configuración Netlify conservada, 18 archivos web iguales a APK código12 y recursos HTTPS verificados por SHA-256.
+
+Titular confirmó acceso real con SALBOVINA. WebKit publicado y formulario de alias verificados; el mensaje antiguo de correo/celular identifica una versión anterior. Abrir una ventana privada nueva para verificar, sin borrar almacenamiento.
+
+Rollback web anterior: `6afdb600a2c889664833a425`. No borrar datos locales ni remotos. La reversión de la excepción MFA se documenta por separado en AUTH_ACCESS.md; no se realiza automáticamente al volver a un deploy web anterior.
+
+## Historial
+
 # Publicación vigente: 0.6.3 — 18/11/2026
 
 https://salbovina-movil-dev.netlify.app/ — deploy `6afdb600a2c889664833a425`. Corrección visual del Estado de implementación; modo conectado y configuración existente conservados. Panel verificado en Edge escritorio/móvil con Auth simulado sin acceder a cuentas reales. Assets HTTPS idénticos a dist y APK código11.

@@ -6,7 +6,7 @@ test('PWA conectada en WebKit: instalación declarada, login responsive y shell 
  await context.route('https://*.supabase.co/**',route=>route.abort())
  await page.goto('/')
  await expect(page.getByRole('heading',{name:'Iniciar sesión',exact:true})).toBeVisible()
- await expect(page.getByLabel('Correo electrónico o celular')).toBeVisible()
+ await expect(page.getByLabel('Correo electrónico, celular o usuario')).toBeVisible()
  await expect(page.getByText('ENTORNO DE PRUEBAS',{exact:true})).toHaveCount(0)
  const manifest=await page.evaluate(async()=>{const link=document.querySelector<HTMLLinkElement>('link[rel="manifest"]');if(!link)throw Error('Sin manifest');return (await fetch(link.href)).json()})
  expect(manifest.display).toBe('standalone');expect(manifest.start_url).toBe('/')

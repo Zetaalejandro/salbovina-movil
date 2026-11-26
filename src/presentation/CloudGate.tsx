@@ -27,11 +27,15 @@ export default function CloudGate() {
     if(p.role!=='conductor'){
       const {data:level}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       if(level?.currentLevel!=='aal2'){
+        // Server derives the exception from auth.uid(); client input never grants it.
+        const {data:required,error:policyError}=await supabase.rpc('requires_mfa')
+        if(policyError||required!==false){
         const {data:factors}=await supabase.auth.mfa.listFactors()
         const factor=factors?.totp.find(f=>f.status==='verified')
         if(factor)setMfa({id:factor.id})
         else{const {data,error}=await supabase.auth.mfa.enroll({factorType:'totp'});if(error||!data)throw Error('No fue posible preparar MFA.');setMfa({id:data.id,qr:data.totp.qr_code})}
         pendingMfa.current=true;setLoading(false);return
+        }
       }
     }
     const value={userId:p.user_id,email:p.email,role:p.role,displayName:p.display_name}
@@ -120,16 +124,16 @@ export default function CloudGate() {
     setBusy(true);setError('');locallyLocked.current=false
     try {
       const login=parseLoginIdentifier(identifier)
-      if(!login)throw Error('Ingresa un correo válido o un celular colombiano de 10 dígitos.')
+      if(!login)throw Error('Ingresa tu correo, celular colombiano o nombre de usuario válido.')
       let userId:string|undefined
       if('email' in login){
         const {data,error}=await supabase.auth.signInWithPassword({email:login.email,password})
-        if(error||!data.user)throw Error('Correo/celular o contraseña incorrectos, o cuenta no habilitada.')
+        if(error||!data.user)throw Error('Usuario o contraseña incorrectos, o cuenta no habilitada.')
         userId=data.user.id
       }else{
-        const {data,error}=await supabase.functions.invoke('phone-password-login',{body:{phone:login.phone,password}})
+        const {data,error}=await supabase.functions.invoke('phone-password-login',{body:{...login,password}})
         if(error||typeof data?.access_token!=='string'||typeof data?.refresh_token!=='string')
-          throw Error('No fue posible iniciar sesión con este celular. Comprueba el número y la contraseña.')
+          throw Error('No fue posible iniciar sesión. Comprueba el usuario o celular y la contraseña.')
         const {data:session,error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token})
         if(sessionError||!session.user)throw Error('No fue posible validar la sesión del usuario.')
         userId=session.user.id
@@ -148,8 +152,8 @@ export default function CloudGate() {
     <div className="cloud-login-brand">SALBOVINA <span>MÓVIL · PESV</span></div>
     <h1>Iniciar sesión</h1><p className="cloud-login-sub">Ingresa a tu espacio de trabajo.</p>
     <form onSubmit={submit}>
-      <label className="form-label" htmlFor="cloud-email">Correo electrónico o celular</label>
-      <div className="input-wrap"><UserRound size={19}/><input id="cloud-email" type="text" inputMode="email" autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="correo@empresa.com o 3001234567" required/></div>
+      <label className="form-label" htmlFor="cloud-email">Correo electrónico, celular o usuario</label>
+      <div className="input-wrap"><UserRound size={19}/><input id="cloud-email" type="text" inputMode="text" autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="Correo, celular o SALBOVINA" required/></div>
       <label className="form-label" htmlFor="cloud-password">Contraseña</label>
       <div className="input-wrap"><LockKeyhole size={19}/><input id="cloud-password" autoComplete="current-password" type={visible?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña" required/><button type="button" className="icon-button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Ocultar contraseña':'Mostrar contraseña'}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
       {error&&<p role="alert" className="form-error"><TriangleAlert size={16}/>{error}</p>}
